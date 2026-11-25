@@ -9949,6 +9949,26 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 
+<script id="ext-arranque">
+/* ext-arranque — repinta la sección abierta cuando ya se han cargado los datos de las mejoras
+   (altas, motivos de falta, cedidos). Sin esto, el primer pintado al abrir la app sale antes de cargarlos
+   y el Resumen muestra faltas injustificadas que luego desaparecen al cambiar de pestaña.
+   Aditivo: quitar este <script> devuelve el comportamiento anterior. */
+(function(){
+'use strict';
+function repinta(){
+  try{if(typeof renderSection==='function'&&typeof currentSection!=='undefined'&&currentSection)renderSection(currentSection);}
+  catch(e){try{console.warn('[ext-arranque]',e);}catch(_){}}
+}
+function lanzar(){setTimeout(repinta,60);setTimeout(repinta,900);}
+try{
+  if(typeof EtStore!=='undefined'&&EtStore&&EtStore.ready&&EtStore.ready.then)EtStore.ready.then(lanzar,lanzar);
+  else if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(lanzar,300);});
+  else setTimeout(lanzar,300);
+}catch(e){}
+})();
+</script>
+
 <script id="ext-cierre">
 /* ext-cierre — cierre del partido (qué funcionó / qué mejorar / foco) y aviso en la sesión siguiente. Aditivo. */
 (function(){
