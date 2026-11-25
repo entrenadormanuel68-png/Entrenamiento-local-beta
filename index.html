@@ -9961,7 +9961,10 @@ function repinta(){
   try{if(typeof renderSection==='function'&&typeof currentSection!=='undefined'&&currentSection)renderSection(currentSection);}
   catch(e){try{console.warn('[ext-arranque]',e);}catch(_){}}
 }
-function lanzar(){setTimeout(repinta,60);setTimeout(repinta,900);}
+function tardio(){  // con Firebase los datos llegan después: repinta Resumen/Asistencia una vez más
+  try{if(typeof DB!=='undefined'&&DB&&(currentSection==='resumen'||currentSection==='asistencia'))repinta();}catch(e){}
+}
+function lanzar(){setTimeout(repinta,60);setTimeout(repinta,900);setTimeout(tardio,2500);setTimeout(tardio,6000);}
 try{
   if(typeof EtStore!=='undefined'&&EtStore&&EtStore.ready&&EtStore.ready.then)EtStore.ready.then(lanzar,lanzar);
   else if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(lanzar,300);});
