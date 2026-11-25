@@ -4193,8 +4193,9 @@ function asistenciaWA(){
   if(!num){alert('Selecciona una sesión primero');return;}
   const ses=SESIONES.find(s=>s.num===num);
   const asist=ASISTENCIA[num]||{};
-  const presentes=JUGADORES.filter(j=>asist[j.id]===true);
-  const ausentes=JUGADORES.filter(j=>asist[j.id]!==true);
+  const _activos=JUGADORES.filter(j=>j.activo!==false);   // los inactivos (bajas) no salen en el mensaje
+  const presentes=_activos.filter(j=>asist[j.id]===true);
+  const ausentes=_activos.filter(j=>asist[j.id]!==true);
   let txt=`✅ *ASISTENCIA — SESIÓN ${String(num).padStart(3,'0')}*\n`;
   txt+=`📋 *${ses?.tema||''}*\n`;
   if(ses?.fechaReal)txt+=`📅 ${ses.fechaReal}\n`;
@@ -4206,7 +4207,7 @@ function asistenciaWA(){
     ausentes.forEach((j,i)=>txt+=`  ${i+1}. #${j.dorsal} ${j.nombre}${window.extMotivoTxt?extMotivoTxt(num,j.id):""}
 `);
   }
-  txt+=`\n📊 Asistencia: ${presentes.length}/${JUGADORES.length} (${Math.round(presentes.length/JUGADORES.length*100)}%)`;
+  txt+=`\n📊 Asistencia: ${presentes.length}/${_activos.length} (${_activos.length?Math.round(presentes.length/_activos.length*100):0}%)`;
   window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
 }
 
