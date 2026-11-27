@@ -9956,6 +9956,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 (function(){
 'use strict';
 var KEY='ext_copia',DIAS=14,SNOOZE=3;
+var forzar=false;
 function ST(){try{return (typeof EtStore!=='undefined'&&EtStore)?EtStore:localStorage;}catch(e){return localStorage;}}
 function ld(){try{return JSON.parse(ST().getItem(KEY)||'{}')||{};}catch(e){return {};}}
 function sv(o){try{ST().setItem(KEY,JSON.stringify(o));}catch(e){}}
@@ -9964,7 +9965,7 @@ function ini(){var o=ld();if(!o.r){o.r=new Date().toISOString();sv(o);}}
 var _bc=window.backupCompleto;
 if(typeof _bc==='function')window.backupCompleto=function(){
   var r=_bc.apply(this,arguments);
-  try{var o=ld();o.u=new Date().toISOString();o.s=null;sv(o);setTimeout(pinta,50);}catch(e){}
+  try{var o=ld();o.u=new Date().toISOString();o.s=null;sv(o);forzar=false;setTimeout(function(){pinta();estado();},50);}catch(e){}
   return r;
 };
 function pinta(){
@@ -9972,8 +9973,10 @@ function pinta(){
   var viejo=document.getElementById('ext-copia-aviso');if(viejo)viejo.remove();
   var o=ld();if(!o.r){ini();o=ld();}
   var base=o.u||o.r,d=dias(base);
-  if(d<DIAS)return;
-  if(o.s&&Date.parse(o.s)>Date.now())return;
+  if(!forzar){
+    if(d<DIAS)return;
+    if(o.s&&Date.parse(o.s)>Date.now())return;
+  }
   var jug=0;try{jug=JUGADORES.length;}catch(e){}
   if(!jug)return;
   var el=document.createElement('div');el.id='ext-copia-aviso';
@@ -9983,12 +9986,25 @@ function pinta(){
    +'<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="ext-copia-ya" style="background:#16A34A;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer">💾 Hacer copia ahora</button>'
    +'<button id="ext-copia-luego" style="background:#fff;color:#78350F;border:1px solid #FCD34D;border-radius:8px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer">Recordármelo en '+SNOOZE+' días</button></div>';
   sec.insertBefore(el,sec.firstChild);
-  el.querySelector('#ext-copia-ya').onclick=function(){try{backupCompleto();}catch(e){}};
-  el.querySelector('#ext-copia-luego').onclick=function(){var x=ld();x.s=new Date(Date.now()+SNOOZE*86400000).toISOString();sv(x);el.remove();};
+  el.querySelector('#ext-copia-ya').onclick=function(){forzar=false;try{backupCompleto();}catch(e){}};
+  el.querySelector('#ext-copia-luego').onclick=function(){forzar=false;var x=ld();if(d>=DIAS)x.s=new Date(Date.now()+SNOOZE*86400000).toISOString();sv(x);el.remove();};
+  if(forzar&&d<DIAS){var v=document.createElement('div');v.style.cssText='font-size:10px;color:#B45309;font-weight:700;margin-top:8px';v.textContent='👁 Vista previa: así saldrá cuando lleves '+DIAS+' días sin copia.';el.appendChild(v);}
+}
+/* línea de estado junto al botón «Guardar copia» (Club) */
+function estado(){
+  var bt=document.querySelector('button[onclick="backupCompleto()"]');if(!bt||!bt.parentNode)return;
+  var o=ld(),e=document.getElementById('ext-copia-estado');
+  if(!e){e=document.createElement('div');e.id='ext-copia-estado';e.style.cssText='font-size:12px;color:#64748B;margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap';bt.parentNode.appendChild(e);}
+  var d=o.u?dias(o.u):null;
+  e.innerHTML='<span>💾 Última copia: <b style="color:'+(d==null||d>=DIAS?'#B45309':'#166534')+'">'+(o.u?(d===0?'hoy':'hace '+d+(d===1?' día':' días')):'ninguna todavía')+'</b> · el aviso sale a los '+DIAS+' días</span>'
+   +'<button id="ext-copia-ver" style="background:none;border:1px solid #CBD5E1;border-radius:8px;padding:4px 10px;font-size:11px;font-weight:700;color:#475569;cursor:pointer">👁 Ver cómo es el aviso</button>';
+  e.querySelector('#ext-copia-ver').onclick=function(){forzar=true;try{goSection('resumen');}catch(x){}try{renderResumen();}catch(x){}try{window.scrollTo(0,0);}catch(x){}};
 }
 var _rr=window.renderResumen;
 if(typeof _rr==='function')window.renderResumen=function(){var r=_rr.apply(this,arguments);try{pinta();}catch(e){}return r;};
-function init(){try{ini();}catch(e){}}
+var _gs=window.goSection;
+if(typeof _gs==='function')window.goSection=function(){var r=_gs.apply(this,arguments);try{estado();}catch(e){}return r;};
+function init(){try{ini();estado();}catch(e){}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
