@@ -10170,29 +10170,45 @@ var CSS='#ext-nota-btn{position:fixed;right:10px;bottom:calc(120px + env(safe-ar
 function css(){if(document.getElementById('ext-nota-css'))return;var s=document.createElement('style');s.id='ext-nota-css';s.textContent=CSS;document.head.appendChild(s);}
 function panel(){var p=document.getElementById('ext-nota-panel');if(!p){p=document.createElement('div');p.id='ext-nota-panel';document.body.appendChild(p);p.addEventListener('click',function(e){if(e.target===p)cierra();});}return p;}
 function cierra(){var p=document.getElementById('ext-nota-panel');if(p)p.classList.remove('on');}
+var vista='nueva',filtro='';
 function render(txt){
-  var p=panel(),keep=txt;
-  var opts='<option value="">📋 General / entrenamiento</option>'+activos().map(function(j){return '<option value="'+j.id+'"'+(jugSel===j.id?' selected':'')+'>'+E('#'+j.dorsal+' '+j.nombre)+'</option>';}).join('');
-  var ult=ordenadas(jugSel!=null?function(n){return n.j===jugSel;}:null).slice(0,8);
-  p.innerHTML='<div class="nt"><div class="nt-h"><div style="font-weight:800;font-size:14px">📝 Nota rápida</div><button id="nt-x" style="border:1px solid #CBD5E1;background:#fff;border-radius:8px;padding:6px 10px;cursor:pointer;font-weight:700">✕</button></div>'
-   +'<div class="nt-b"><select id="nt-j" style="width:100%;border:1px solid #CBD5E1;border-radius:8px;padding:8px;font-size:13px;margin-bottom:8px">'+opts+'</select>'
-   +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">'+TAGS.map(function(t){return '<button class="tg'+(tagSel===t[0]?' on':'')+'" data-t="'+t[0]+'">'+t[0]+' '+t[1]+'</button>';}).join('')+'</div>'
-   +'<textarea id="nt-t" rows="3" placeholder="Qué has visto…" style="width:100%;border:1px solid #CBD5E1;border-radius:8px;padding:8px;font-size:14px;box-sizing:border-box;resize:vertical">'+E(keep||'')+'</textarea>'
-   +'<button id="nt-ok" style="margin-top:8px;width:100%;background:#7C3AED;color:#fff;border:none;border-radius:8px;padding:11px;font-size:13px;font-weight:800;cursor:pointer">Guardar nota</button>'
-   +'<div style="font-size:11px;font-weight:800;color:#64748B;margin:14px 0 6px">'+(jugSel!=null?'ÚLTIMAS NOTAS DE ESTE JUGADOR':'ÚLTIMAS NOTAS')+'</div>'
-   +(ult.length?ult.map(function(n){return itemHTML(n,jugSel==null);}).join(''):'<div style="font-size:12px;color:#94A3B8">Aún no hay notas.</div>')+'</div></div>';
+  var p=panel(),keep=txt,total=Object.keys(NT).length;
+  var tabs='<div style="display:flex;gap:6px;margin-bottom:10px"><button class="tg'+(vista==='nueva'?' on':'')+'" data-v="nueva" style="flex:1;border-radius:8px">✏️ Nueva nota</button><button class="tg'+(vista==='todas'?' on':'')+'" data-v="todas" style="flex:1;border-radius:8px">📚 Todas las notas ('+total+')</button></div>';
+  var cuerpo='';
+  if(vista==='todas'){
+    var fo='<option value=""'+(filtro===''?' selected':'')+'>Todas</option><option value="G"'+(filtro==='G'?' selected':'')+'>📋 Solo generales</option>'
+      +arr(JUGADORES).filter(function(j){return j.activo!==false||ordenadas(function(n){return n.j===j.id;}).length;}).map(function(j){var c=ordenadas(function(n){return n.j===j.id;}).length;return '<option value="'+j.id+'"'+(String(filtro)===String(j.id)?' selected':'')+'>'+E('#'+j.dorsal+' '+j.nombre)+(c?' ('+c+')':'')+'</option>';}).join('');
+    var L=ordenadas(function(n){return filtro===''?true:(filtro==='G'?n.j==null:String(n.j)===String(filtro));});
+    cuerpo='<select id="nt-f" style="width:100%;border:1px solid #CBD5E1;border-radius:8px;padding:8px;font-size:13px;margin-bottom:8px">'+fo+'</select>'
+      +'<div style="font-size:11px;font-weight:800;color:#64748B;margin:4px 0 6px">'+L.length+(L.length===1?' NOTA':' NOTAS')+' · LAS MÁS NUEVAS PRIMERO</div>'
+      +(L.length?L.slice(0,200).map(function(n){return itemHTML(n,true);}).join(''):'<div style="font-size:12px;color:#94A3B8">No hay notas con este filtro.</div>');
+  }else{
+    var opts='<option value="">📋 General / entrenamiento</option>'+activos().map(function(j){return '<option value="'+j.id+'"'+(jugSel===j.id?' selected':'')+'>'+E('#'+j.dorsal+' '+j.nombre)+'</option>';}).join('');
+    var ult=ordenadas(jugSel!=null?function(n){return n.j===jugSel;}:null).slice(0,5);
+    cuerpo='<select id="nt-j" style="width:100%;border:1px solid #CBD5E1;border-radius:8px;padding:8px;font-size:13px;margin-bottom:8px">'+opts+'</select>'
+     +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">'+TAGS.map(function(t){return '<button class="tg'+(tagSel===t[0]?' on':'')+'" data-t="'+t[0]+'">'+t[0]+' '+t[1]+'</button>';}).join('')+'</div>'
+     +'<textarea id="nt-t" rows="3" placeholder="Qué has visto…" style="width:100%;border:1px solid #CBD5E1;border-radius:8px;padding:8px;font-size:14px;box-sizing:border-box;resize:vertical">'+E(keep||'')+'</textarea>'
+     +'<button id="nt-ok" style="margin-top:8px;width:100%;background:#7C3AED;color:#fff;border:none;border-radius:8px;padding:11px;font-size:13px;font-weight:800;cursor:pointer">Guardar nota</button>'
+     +'<div style="display:flex;justify-content:space-between;align-items:center;margin:14px 0 6px"><div style="font-size:11px;font-weight:800;color:#64748B">'+(jugSel!=null?'ÚLTIMAS NOTAS DE ESTE JUGADOR':'ÚLTIMAS NOTAS')+'</div>'
+     +'<button id="nt-todas" style="border:none;background:none;color:#7C3AED;font-size:12px;font-weight:800;cursor:pointer">Ver todas ('+total+') ›</button></div>'
+     +(ult.length?ult.map(function(n){return itemHTML(n,jugSel==null);}).join(''):'<div style="font-size:12px;color:#94A3B8">'+(total?'Este jugador aún no tiene notas. Pulsa «Ver todas» para ver el resto.':'Aún no hay notas.')+'</div>');
+  }
+  p.innerHTML='<div class="nt"><div class="nt-h"><div style="font-weight:800;font-size:14px">📝 Notas del entrenador</div><button id="nt-x" style="border:1px solid #CBD5E1;background:#fff;border-radius:8px;padding:6px 10px;cursor:pointer;font-weight:700">✕</button></div><div class="nt-b">'+tabs+cuerpo+'</div></div>';
   var q=function(i){return p.querySelector('#'+i);};
   q('nt-x').onclick=cierra;
-  q('nt-j').onchange=function(){var t=q('nt-t').value;jugSel=this.value===''?null:+this.value;render(t);};
-  p.querySelectorAll('.tg').forEach(function(b){b.onclick=function(){var t=q('nt-t').value;tagSel=(tagSel===b.getAttribute('data-t'))?'':b.getAttribute('data-t');render(t);};});
-  q('nt-ok').onclick=function(){
+  p.querySelectorAll('.tg[data-v]').forEach(function(b){b.onclick=function(){var t=q('nt-t');vista=b.getAttribute('data-v');render(t?t.value:keep);};});
+  if(q('nt-todas'))q('nt-todas').onclick=function(){var t=q('nt-t');vista='todas';filtro=jugSel==null?'':String(jugSel);render(t?t.value:'');};
+  if(q('nt-f'))q('nt-f').onchange=function(){filtro=this.value;render();};
+  if(q('nt-j'))q('nt-j').onchange=function(){var t=q('nt-t').value;jugSel=this.value===''?null:+this.value;render(t);};
+  p.querySelectorAll('.tg[data-t]').forEach(function(b){b.onclick=function(){var t=q('nt-t').value;tagSel=(tagSel===b.getAttribute('data-t'))?'':b.getAttribute('data-t');render(t);};});
+  if(q('nt-ok'))q('nt-ok').onclick=function(){
     var t=q('nt-t').value.trim();if(!t){toast('⚠️ Escribe algo en la nota');return;}
     var id='n'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
     put(id,{f:new Date().toISOString(),j:jugSel,t:t,k:tagSel});tagSel='';toast('📝 Nota guardada');render('');refrescaFicha();
   };
-  ligaBorrar(p,function(){render(q('nt-t').value);refrescaFicha();});
+  ligaBorrar(p,function(){var t=q('nt-t');render(t?t.value:'');refrescaFicha();});
 }
-function abrir(id){css();jugSel=(id==null?jugSel:id);render('');panel().classList.add('on');}
+function abrir(id){css();jugSel=(id==null?jugSel:id);vista='nueva';render('');panel().classList.add('on');}
 window.extNotaAbrir=abrir;
 function refrescaFicha(){
   try{if(typeof jugadorAbierto!=='undefined'&&jugadorAbierto!==null){var d=document.getElementById('jug-detalle');if(d&&d.style.display!=='none')renderJugadorDetalle();}}catch(e){}
