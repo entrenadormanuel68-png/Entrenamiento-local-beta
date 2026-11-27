@@ -10018,7 +10018,15 @@ function put(k,id,v){
 }
 function limpia(k){delete PV[k];saveLocal();var d=fb();if(d)d.ref(root()+'/'+KEY+'/'+k).set(null).catch(function(e){warn('limpiar',e);});}
 function sesiones(){return arr(SESIONES).slice().sort(function(a,b){return a.num-b.num;});}
-function primeraPend(){var s=sesiones().find(function(x){return !x.completada&&!x.fechaReal;});return s?s.num:null;}
+function pendientes(){return sesiones().filter(function(x){return !x.completada&&!x.estado;}).sort(function(a,b){var fa=a.fechaReal||'9999',fb2=b.fechaReal||'9999';return fa<fb2?-1:fa>fb2?1:a.num-b.num;});}
+function proximas(){
+  var hoy=new Date(),p=function(n){return String(n).padStart(2,'0');},iso=hoy.getFullYear()+'-'+p(hoy.getMonth()+1)+'-'+p(hoy.getDate());
+  var P=pendientes(),fut=P.filter(function(x){return !x.fechaReal||x.fechaReal>=iso;});
+  var L=(fut.length?fut:P).slice(0,12);
+  if(sel&&/^s\d+$/.test(sel)&&!L.some(function(x){return 's'+x.num===sel;})){var e=P.find(function(x){return 's'+x.num===sel;});if(e)L.push(e);}
+  return L;
+}
+function primeraPend(){var s=proximas()[0];return s?s.num:null;}
 function activos(){return arr(JUGADORES).filter(function(j){return j.activo!==false;});}
 function numDe(k){return k==='P'?null:+String(k).slice(1);}
 function titulo(k){
@@ -10073,7 +10081,7 @@ function cierra(){var p=document.getElementById('ext-prev-panel');if(p)p.classLi
 function render(){
   var p=panel(),k=sel,r=lista(k),pend=primeraPend();
   var opts='<option value="P"'+(k==='P'?' selected':'')+'>🏆 Próximo partido</option>'
-   +sesiones().filter(function(s){return !s.completada&&!s.fechaReal;}).slice(0,12).map(function(s){return '<option value="s'+s.num+'"'+(k==='s'+s.num?' selected':'')+'>Sesión '+s.num+(s.tema?' · '+E(s.tema):'')+'</option>';}).join('');
+   +proximas().map(function(s){return '<option value="s'+s.num+'"'+(k==='s'+s.num?' selected':'')+'>Sesión '+s.num+(s.fechaReal?' · '+E(s.fechaReal):'')+(s.tema?' · '+E(s.tema):'')+'</option>';}).join('');
   var n=numDe(k),A=PV[k]||{};
   var filas=activos().map(function(j){
     var fuera=n!=null&&window.extFuera&&extFuera(n,j.id),v=A[j.id];
