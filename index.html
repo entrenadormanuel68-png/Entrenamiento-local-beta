@@ -1000,7 +1000,7 @@ body.role-coach .manager-only-el{opacity:0.3;pointer-events:none;cursor:not-allo
   var CLAVES = ['bib_club','bib_jugadores','bib_sesiones','bib_partidos','bib_biblioteca','bib_juegos','bib_asistencia',
     'bib_auth','bib_festivos','bib_club_logo','bib_pizarra_boards','bib_ses_libres','bib_club_del',
     'pizarra_boards','pizarra_v2','pizarra_sync_vistas','ses_libres',
-    'sf7_sesiones_v1','sf8_sesiones_v1','sf11_sesiones_v1','valPendiente_v1','ext_alta','ext_motivo','ext_lesiones','ext_cedido','ext_copia','ext_prevision','ext_notas','clubLogo'];
+    'sf7_sesiones_v1','sf8_sesiones_v1','sf11_sesiones_v1','valPendiente_v1','ext_alta','ext_motivo','ext_lesiones','ext_cedido','ext_copia','ext_prevision','ext_notas','ext_planb','clubLogo'];
   var SET = {}; CLAVES.forEach(function (k) { SET[k] = 1; });
   // (bib_role, et_comp, bib_orden, piz_orden y cualquier otra clave se quedan en localStorage)
   var KEEP_BACKUPS = 5;
@@ -10331,6 +10331,115 @@ function pinta(){
 }
 var _rr=window.renderResumen;
 if(typeof _rr==='function')window.renderResumen=function(){var r=_rr.apply(this,arguments);try{pinta();}catch(e){warn('pinta',e);}return r;};
+})();
+</script>
+
+<script id="ext-planb">
+/* ext-planb — «Plan B» de las sesiones: marca cada sesión con las situaciones en que sirve
+   (☔ lluvia/pabellón, 📏 poco espacio, 👥 pocos jugadores) y filtra el listado por ellas.
+   Aditivo: quitar este <script> lo desactiva; las sesiones no se modifican (las etiquetas van en su propia clave). */
+(function(){
+'use strict';
+var KEY='ext_planb';
+var PB={};   // { numSesion: "LEJ" } (solo las letras marcadas)
+var TG=[['L','☔','Lluvia / pabellón'],['E','📏','Poco espacio'],['J','👥','Pocos jugadores']];
+var fil='',soloPend=false,edit=false,hooked=false;
+function warn(m,e){try{console.warn('[ext-planb] '+m,e||'');}catch(_){}}
+function ST(){try{return (typeof EtStore!=='undefined'&&EtStore)?EtStore:localStorage;}catch(e){return localStorage;}}
+function fb(){try{return (typeof DB!=='undefined'&&DB)?DB:null;}catch(e){return null;}}
+function root(){try{return ROOT;}catch(e){return 'biblia';}}
+function arr(x){try{return toArr(x);}catch(e){return Array.isArray(x)?x:(x?Object.values(x):[]);}}
+function norm(v){var o={};if(v)Object.keys(v).forEach(function(k){var s=String(v[k]||'');var r=TG.map(function(t){return t[0];}).filter(function(c){return s.indexOf(c)>=0;}).join('');if(r)o[k]=r;});return o;}
+function loadLocal(){try{PB=norm(JSON.parse(ST().getItem(KEY)||'{}'));}catch(e){PB={};}}
+function saveLocal(){try{ST().setItem(KEY,JSON.stringify(PB));}catch(e){}}
+function tags(n){return PB[n]||'';}
+function toggle(n,c){
+  var s=tags(n),has=s.indexOf(c)>=0;
+  s=TG.map(function(t){return t[0];}).filter(function(x){return x===c?!has:s.indexOf(x)>=0;}).join('');
+  if(s)PB[n]=s;else delete PB[n];saveLocal();
+  var d=fb();if(d)d.ref(root()+'/'+KEY+'/'+n).set(s||null).catch(function(e){warn('guardar',e);});
+}
+function pend(s){return !s.completada&&!s.estado;}
+function cuenta(c){return Object.keys(PB).filter(function(k){return PB[k].indexOf(c)>=0;}).length;}
+function wrap(nombre,fn){var o=window[nombre];if(typeof o!=='function')return;window[nombre]=function(){var r=o.apply(this,arguments);try{fn.apply(this,arguments);}catch(e){warn(nombre,e);}return r;};}
+var CH='border:1px solid #CBD5E1;background:#fff;color:#334155;border-radius:16px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer';
+var CH_ON='border:1px solid #0F766E;background:#0F766E;color:#fff;border-radius:16px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer';
+
+/* tarjeta dentro de la sesión abierta */
+function pintaCard(c,num){
+  c.innerHTML='<div style="font-size:12px;font-weight:800;color:#0F766E">🌧️ PLAN B</div>'
+   +'<div style="font-size:11px;color:#64748B;margin:2px 0 8px">Marca en qué situaciones sirve esta sesión; luego podrás filtrarlas en el listado.</div>'
+   +'<div style="display:flex;gap:6px;flex-wrap:wrap">'+TG.map(function(t){return '<button data-c="'+t[0]+'" style="'+(tags(num).indexOf(t[0])>=0?CH_ON:CH)+'">'+t[1]+' '+t[2]+'</button>';}).join('')+'</div>';
+  c.querySelectorAll('[data-c]').forEach(function(b){b.onclick=function(){toggle(num,b.getAttribute('data-c'));pintaCard(c,num);};});
+}
+wrap('renderSesionDetalle',function(){
+  var det=document.getElementById('ses-detalle');if(!det||sesionAbierta===null)return;
+  var bb=document.getElementById('ext-pb-bar');if(bb)bb.style.display='none';
+  det.querySelectorAll('#ext-pb-card').forEach(function(n){n.remove();});
+  var inp=det.querySelector('input[oninput*="\'tema\'"]'),ref=inp&&inp.parentNode;if(!ref)return;
+  var c=document.createElement('div');c.id='ext-pb-card';
+  c.style.cssText='background:#F0FDFA;border:1px solid #99F6E4;border-radius:12px;padding:12px 14px;margin-bottom:14px';
+  ref.insertAdjacentElement('afterend',c);pintaCard(c,sesionAbierta);
+});
+
+/* barra de filtro en el listado */
+function barra(){
+  var l=document.getElementById('ses-lista');if(!l||!l.parentNode)return;
+  var b=document.getElementById('ext-pb-bar');
+  if(!b){b=document.createElement('div');b.id='ext-pb-bar';b.style.cssText='margin-bottom:12px';l.parentNode.insertBefore(b,l);}
+  b.style.display=(sesionAbierta!==null)?'none':'block';
+  var h='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span style="font-size:12px;font-weight:800;color:#0F766E">🌧️ Plan B:</span>'
+   +TG.map(function(t){return '<button data-f="'+t[0]+'" style="'+(fil.indexOf(t[0])>=0?CH_ON:CH)+'">'+t[1]+' '+t[2]+' ('+cuenta(t[0])+')</button>';}).join('')
+   +'<button data-p="1" style="'+(soloPend?CH_ON:CH)+'">⏳ Solo sin hacer</button>'
+   +'<button data-e="1" style="'+(edit?CH_ON:CH)+'">✏️ Etiquetar</button></div>';
+  if(edit)h+='<div style="font-size:11px;color:#64748B;margin-top:6px">Modo etiquetar: marca debajo de cada sesión para qué situaciones sirve, sin abrirla.</div>';
+  b.innerHTML=h;
+  b.querySelectorAll('[data-f]').forEach(function(x){x.onclick=function(){var c=x.getAttribute('data-f');fil=fil.indexOf(c)>=0?fil.replace(c,''):fil+c;renderSesiones();};});
+  b.querySelector('[data-p]').onclick=function(){soloPend=!soloPend;renderSesiones();};
+  b.querySelector('[data-e]').onclick=function(){edit=!edit;renderSesiones();};
+}
+function aplica(){
+  var l=document.getElementById('ses-lista');if(!l)return;
+  var n=0,tot=0;
+  Array.prototype.forEach.call(l.children,function(card){
+    var m=/openSes\((\d+)\)/.exec(card.getAttribute('onclick')||'');if(!m)return;
+    var num=+m[1],s=arr(SESIONES).find(function(x){return x.num===num;}),t=tags(num);tot++;
+    var ok=(!fil||fil.split('').every(function(c){return t.indexOf(c)>=0;}))&&(!soloPend||(s&&pend(s)));
+    card.style.display=ok?'':'none';if(ok)n++;
+    if(t){
+      var g=card.firstElementChild&&card.firstElementChild.firstElementChild;
+      if(g){var sp=document.createElement('span');sp.style.cssText='font-size:11px';sp.textContent=TG.filter(function(x){return t.indexOf(x[0])>=0;}).map(function(x){return x[1];}).join('');g.appendChild(sp);}
+    }
+    if(edit){
+      var r=document.createElement('div');r.style.cssText='display:flex;gap:5px;margin-top:8px;flex-wrap:wrap';
+      r.innerHTML=TG.map(function(x){return '<button data-c="'+x[0]+'" style="'+(t.indexOf(x[0])>=0?CH_ON:CH)+';padding:3px 8px;font-size:11px">'+x[1]+'</button>';}).join('');
+      r.onclick=function(ev){ev.stopPropagation();};
+      r.querySelectorAll('[data-c]').forEach(function(b){b.onclick=function(ev){ev.stopPropagation();toggle(num,b.getAttribute('data-c'));renderSesiones();};});
+      card.appendChild(r);
+    }
+  });
+  var cnt=document.getElementById('ses-count');
+  if(cnt&&(fil||soloPend))cnt.textContent=n+' de '+tot+' sesiones';
+  var old=document.getElementById('ext-pb-vacio');if(old)old.remove();
+  if((fil||soloPend)&&!n){
+    var v=document.createElement('div');v.id='ext-pb-vacio';v.style.cssText='font-size:13px;color:#64748B;padding:14px;border:1px dashed #CBD5E1;border-radius:10px;grid-column:1/-1';
+    v.textContent=fil&&!Object.keys(PB).length?'Aún no has marcado ninguna sesión. Pulsa «✏️ Etiquetar» para marcar para qué situaciones sirve cada una.':'Ninguna sesión cumple este filtro.';
+    l.appendChild(v);
+  }
+}
+wrap('renderSesiones',function(){barra();if(sesionAbierta===null)aplica();});
+
+/* copia de seguridad y Firebase */
+var _bc=window.backupConstruir;
+if(typeof _bc==='function')window.backupConstruir=function(){var d=_bc.apply(this,arguments);try{d.almacen=d.almacen||{};d.almacen[KEY]=JSON.stringify(PB);}catch(e){warn('backup',e);}return d;};
+var _ba=window.backupAplicar;
+if(typeof _ba==='function')window.backupAplicar=function(d){var r=_ba.apply(this,arguments);
+  try{var a=(d&&d.almacen)||{};if(a[KEY]!==undefined){PB=norm(JSON.parse(a[KEY]||'{}'));saveLocal();var f=fb();if(f)f.ref(root()+'/'+KEY).set(Object.keys(PB).length?PB:null).catch(function(e){warn('restaurar',e);});}}catch(e){warn('restaurar',e);}
+  return r;};
+function refresca(){try{if(typeof currentSection!=='undefined'&&currentSection==='sesiones'&&sesionAbierta===null)renderSesiones();}catch(e){}}
+function hookFb(){var d=fb();if(!d||hooked)return;hooked=true;d.ref(root()+'/'+KEY).on('value',function(s){PB=norm(s.val());saveLocal();refresca();});}
+function init(){try{loadLocal();hookFb();setTimeout(hookFb,2500);setTimeout(hookFb,6000);}catch(e){warn('init',e);}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
 
