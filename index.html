@@ -3088,7 +3088,7 @@ function renderAsistencia(){
             const total2=sesConReg.length;
             const pct=total2>0?Math.round(asistio/total2*100):0;
             return`<tr style="border-bottom:1px solid #F1F5F9">
-              <td style="padding:6px 10px;font-weight:600">#${j.dorsal} ${j.nombre}</td>
+              <td style="padding:6px 10px;font-weight:600">#${j.dorsal} ${j.nombre}${(()=>{const _x=window.extTextoExtra?extTextoExtra(j,SESIONES.filter(s=>sesConReg.indexOf(String(s.num))>=0)):'';return _x?'<div style="font-size:10px;font-weight:600;color:#64748B">'+_x+'</div>':'';})()}</td>
               <td style="padding:6px 10px;text-align:center">${asistio}/${total2}</td>
               <td style="padding:6px 10px;text-align:center;font-weight:700;color:${pct>=80?'#16A34A':pct>=60?'#D97706':'#DC2626'}">${total2>0?pct+'%':'—'}</td>
               <td style="padding:6px 10px"><div style="background:#E2E8F0;border-radius:4px;height:8px;min-width:60px"><div style="background:${pct>=80?'#16A34A':pct>=60?'#D97706':'#DC2626'};height:8px;border-radius:4px;width:${pct}%"></div></div></td>
@@ -4193,7 +4193,7 @@ function asistenciaWA(){
   if(!num){alert('Selecciona una sesión primero');return;}
   const ses=SESIONES.find(s=>s.num===num);
   const asist=ASISTENCIA[num]||{};
-  const _activos=JUGADORES.filter(j=>j.activo!==false);   // los inactivos (bajas) no salen en el mensaje
+  const _activos=JUGADORES.filter(j=>j.activo!==false&&!(window.extFuera&&extFuera(num,j.id)));   // los inactivos (bajas) y los cedidos a otro equipo no salen ni cuentan
   const presentes=_activos.filter(j=>asist[j.id]===true);
   const ausentes=_activos.filter(j=>asist[j.id]!==true);
   let txt=`✅ *ASISTENCIA — SESIÓN ${String(num).padStart(3,'0')}*\n`;
@@ -4201,7 +4201,7 @@ function asistenciaWA(){
   if(ses?.fechaReal)txt+=`📅 ${ses.fechaReal}\n`;
   txt+=`━━━━━━━━━━━━━━━━━━━━━━━━\n\n`;
   txt+=`✅ *PRESENTES (${presentes.length}):*\n`;
-  presentes.forEach((j,i)=>txt+=`  ${i+1}. #${j.dorsal} ${j.nombre}\n`);
+  presentes.forEach((j,i)=>{const _f=window.extFlagDe?extFlagDe(num,j.id):{};txt+=`  ${i+1}. #${j.dorsal} ${j.nombre}${_f.r?' ⏱️ retraso':''}${_f.m?' 🩹 molestia':''}\n`;});
   if(ausentes.length){
     txt+=`\n❌ *AUSENTES (${ausentes.length}):*\n`;
     ausentes.forEach((j,i)=>txt+=`  ${i+1}. #${j.dorsal} ${j.nombre}${window.extMotivoTxt?extMotivoTxt(num,j.id):""}
