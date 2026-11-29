@@ -1800,7 +1800,7 @@ function renderResumen(){
       const falta=_sj.length-asistio;
       const pct=_sj.length>0?Math.round(asistio/_sj.length*100):0;
       const _dg=window.extDesglose?extDesglose(j,sesRealizadas):{just:0,les:0,lesTxt:''};
-      return{...j,asistio,falta,inj:Math.max(0,falta-_dg.just-_dg.les),pct,totalJ:_sj.length,just:_dg.just,les:_dg.lesTxt,mot:(window.extTextoMot?extTextoMot(j,sesRealizadas):"")};
+      return{...j,asistio,falta,inj:Math.max(0,falta-_dg.just-_dg.les),pct,totalJ:_sj.length,just:_dg.just,les:_dg.lesTxt,mot:(window.extTextoMot?extTextoMot(j,sesRealizadas):""),ext:(window.extTextoExtra?extTextoExtra(j,sesRealizadas):"")};
     }).sort((a,b)=>b.asistio-a.asistio);
     document.getElementById("res-asistencia").innerHTML=`${window.extAvisosAsist?extAvisosAsist(statsAsist,sesRealizadas):''}
       <table style="width:100%;border-collapse:collapse;font-size:12px">
@@ -1814,7 +1814,7 @@ function renderResumen(){
         <tbody>${statsAsist.map((j,i)=>{
           const color=j.pct>=90?'#16A34A':j.pct>=70?'#F97316':'#DC2626';
           return`<tr style="border-bottom:1px solid #F1F5F9;background:${i%2===0?'white':'#FAFAFA'}">
-            <td style="padding:6px 6px;font-weight:600">${j.dorsal} ${j.nombre}${j.les?'<div style="font-size:10px;font-weight:600;color:#64748B">'+j.les+'</div>':''}</td>
+            <td style="padding:6px 6px;font-weight:600">${j.dorsal} ${j.nombre}${(j.les||j.ext)?'<div style="font-size:10px;font-weight:600;color:#64748B">'+[j.les,j.ext].filter(Boolean).join(' · ')+'</div>':''}</td>
             <td style="padding:6px 3px;text-align:center;font-weight:800;color:#1E3A5F">${j.asistio}/${j.totalJ}</td>
             <td style="padding:6px 3px;text-align:center;font-weight:700;color:#D97706">${j.just}</td>
             <td style="padding:6px 3px;text-align:center;font-weight:700;color:#DC2626">${j.inj}</td>
@@ -2963,7 +2963,7 @@ function renderJugadorDetalle(){
         ${totalSesJ>0?`<div style="background:rgba(255,255,255,0.1);border-radius:8px;padding:8px 12px;text-align:center">
           <div style="font-size:11px;color:#93C5FD;margin-bottom:4px">📋 Asistencia</div>
           <div style="font-size:18px;font-weight:800;color:${colorAsistJ}">${asistioJ}/${totalSesJ}</div>
-          <div style="font-size:10px;color:${colorAsistJ}">${pctAsistJ}% · ${faltasJ} falta${faltasJ!==1?'s':''}${window.extTextoMot&&extTextoMot(j,sesRealizadasJ)?' ('+extTextoMot(j,sesRealizadasJ)+')':''}</div>
+          <div style="font-size:10px;color:${colorAsistJ}">${pctAsistJ}% · ${faltasJ} falta${faltasJ!==1?'s':''}${window.extTextoMot&&extTextoMot(j,sesRealizadasJ)?' ('+extTextoMot(j,sesRealizadasJ)+')':''}${window.extTextoExtra&&extTextoExtra(j,sesRealizadasJ)?' · '+extTextoExtra(j,sesRealizadasJ):''}</div>
         </div>`:''}
       </div>
     </div>
@@ -4221,14 +4221,14 @@ function asistenciaResumenWA(){
     const falta=_sj.length-asistio;
     const pct=_sj.length>0?Math.round(asistio/_sj.length*100):0;
     const _dg=window.extDesglose?extDesglose(j,sesRealizadas):{just:0,les:0,lesTxt:''};
-    return{...j,asistio,falta,inj:Math.max(0,falta-_dg.just-_dg.les),pct,totalJ:_sj.length,just:_dg.just,les:_dg.lesTxt,mot:(window.extTextoMot?extTextoMot(j,sesRealizadas):"")};
+    return{...j,asistio,falta,inj:Math.max(0,falta-_dg.just-_dg.les),pct,totalJ:_sj.length,just:_dg.just,les:_dg.lesTxt,mot:(window.extTextoMot?extTextoMot(j,sesRealizadas):""),ext:(window.extTextoExtra?extTextoExtra(j,sesRealizadas):"")};
   }).sort((a,b)=>b.asistio-a.asistio);
   let txt=`📋 *RESUMEN DE ASISTENCIA — ${CLUB.nombre||'Equipo'}*\n`;
   txt+=`📊 Total entrenamientos: ${totalSes}\n`;
   txt+=`━━━━━━━━━━━━━━━━━━━━━━━━\n\n`;
   stats.forEach(j=>{
     const emoji=j.pct>=90?'🟢':j.pct>=70?'🟡':'🔴';
-    txt+=`${emoji} #${j.dorsal} ${j.nombre}: ${j.asistio}/${j.totalJ} (${j.pct}%) · 📝 ${j.just} justif. · ❌ ${j.inj} injust.${j.les?" · "+j.les:""}`;
+    txt+=`${emoji} #${j.dorsal} ${j.nombre}: ${j.asistio}/${j.totalJ} (${j.pct}%) · 📝 ${j.just} justif. · ❌ ${j.inj} injust.${j.les?" · "+j.les:""}${j.ext?" · "+j.ext:""}`;
     txt+=`\n`;
   });
   const mediaGlobal=Math.round(stats.reduce((s,j)=>s+j.pct,0)/(stats.length||1));
@@ -7892,6 +7892,12 @@ window.extDesglose=function(j,list){
   list.forEach(function(s){if(s.num<a)return;var m=motivoDe(s.num,j.id);if(m==='J')nj++;else if(m==='L')nl++;});
   return {just:nj,les:nl,lesTxt:nl?nl+(nl===1?' falta por lesión':' faltas por lesión'):''};
 };
+window.extTextoExtra=function(j,list){
+  var a=altaDe(j.id),nr=0,nm=0;
+  list.forEach(function(s){if(s.num<a)return;var f=flagDe(s.num,j.id);if(f.r)nr++;if(f.m)nm++;});
+  var t=[];if(nr)t.push(nr+(nr===1?' retraso':' retrasos'));if(nm)t.push(nm+(nm===1?' molestia':' molestias'));
+  return t.join(' · ');
+};
 /* ── Control de minutos: mínimo de cuartos por partido (norma 2026/27) ── */
 window.EXT_MIN_CUARTOS=2;
 window.extAvisoCuartos=function(p){
@@ -7936,8 +7942,14 @@ window.extAvisosAsist=function(stats,list){
       if(j.totalJ>=window.EXT_ALERTA_MINSES&&j.pct<window.EXT_ALERTA_PCT)m.push('asistencia real '+j.pct+'%');
       if(m.length)out.push('<div>• <b>'+esc(j.dorsal+' '+j.nombre)+'</b>: '+m.join(' · ')+'</div>');
     });
-    if(!out.length)return '<div style="margin:0 0 10px;font-size:11px;font-weight:600;color:#15803D">✅ Sin alertas de asistencia</div>';
-    return '<div style="margin:0 0 12px;padding:8px 12px;border-radius:8px;font-size:12px;line-height:1.6;background:#FEF3C7;border:1px solid #FDE68A;color:#92400E"><b>⚠️ Atención: asistencia</b>'+out.join('')+'</div>';
+    var molTxt='';
+    try{
+      var ult=list.length?list.reduce(function(x,y){return y.num>x.num?y:x;}).num:null,mn=[];
+      if(ult!=null)stats.forEach(function(j){if(ult>=altaDe(j.id)&&flagDe(ult,j.id).m)mn.push(esc(j.dorsal+' '+j.nombre));});
+      if(mn.length)molTxt='<div style="margin:0 0 12px;padding:8px 12px;border-radius:8px;font-size:12px;line-height:1.5;background:#EDE9FE;border:1px solid #DDD6FE;color:#5B21B6"><b>🩹 Molestia en la última sesión (carga limitada)</b><div>'+mn.join(', ')+'</div></div>';
+    }catch(e){}
+    if(!out.length)return '<div style="margin:0 0 10px;font-size:11px;font-weight:600;color:#15803D">✅ Sin alertas de asistencia</div>'+molTxt;
+    return '<div style="margin:0 0 12px;padding:8px 12px;border-radius:8px;font-size:12px;line-height:1.6;background:#FEF3C7;border:1px solid #FDE68A;color:#92400E"><b>⚠️ Atención: asistencia</b>'+out.join('')+'</div>'+molTxt;
   }catch(e){return'';}
 };
 window.extEtiqueta=function(n,id){var m=motivoDe(n,id);return m==='J'?'Falta justificada':(m==='L'?'Lesión':'Ausente');};
@@ -8372,7 +8384,7 @@ function statsJugador(j,tipo){
   var mot=window.extTextoMot?extTextoMot(j,sr):'';
   var altaN=(window.extAltaDe?extAltaDe(j.id):null);
   var dg=window.extDesglose?extDesglose(j,sr):{just:0,les:0,lesTxt:''};
-  var o={j:j,asis:asis,total:lista.length,pct:lista.length?Math.round(asis/lista.length*100):0,mot:mot,just:dg.just,inj:Math.max(0,lista.length-asis-dg.just-dg.les),lesTxt:dg.lesTxt,partidos:[],cuartos:0,goles:0,propias:0,val:{},valN:0,valMedia:null};
+  var o={j:j,asis:asis,total:lista.length,pct:lista.length?Math.round(asis/lista.length*100):0,mot:mot,just:dg.just,inj:Math.max(0,lista.length-asis-dg.just-dg.les),lesTxt:dg.lesTxt,extra:(window.extTextoExtra?extTextoExtra(j,sr):''),partidos:[],cuartos:0,goles:0,propias:0,val:{},valN:0,valMedia:null};
   var crit=['col','int','tec','tac','act'],acc={};crit.forEach(function(k){acc[k]=[];});
   partidosJugados(tipo).forEach(function(p){
     var q=0,g=0,pr=0,vs=[];
@@ -8539,7 +8551,7 @@ function dibujaJugador(doc,j,opt){
   doc.h2('Asistencia a entrenamientos');
   doc.p('Ha asistido a '+s.asis+' de '+s.total+' sesiones'+(s.total?' ('+s.pct+'%)':'')+' desde su incorporación.');
   doc.bar('Asistencia',s.pct,100,s.pct+'%');
-  doc.p('Faltas: '+s.just+' justificada'+(s.just!==1?'s':'')+' · '+s.inj+' injustificada'+(s.inj!==1?'s':'')+(s.lesTxt?' · '+s.lesTxt:'')+'. El porcentaje es la asistencia real: cuentan también las justificadas y las lesiones.',{size:22,color:C.mut});
+  doc.p('Faltas: '+s.just+' justificada'+(s.just!==1?'s':'')+' · '+s.inj+' injustificada'+(s.inj!==1?'s':'')+(s.lesTxt?' · '+s.lesTxt:'')+(s.extra?'. También: '+s.extra:'')+'. El porcentaje es la asistencia real: cuentan también las justificadas y las lesiones.',{size:22,color:C.mut});
   doc.h2('Partidos');
   if(!s.partidos.length)doc.p('Todavía no hay partidos con minutos registrados.',{color:C.mut});
   else{
@@ -9841,7 +9853,7 @@ function sinFuera(j,list){return arr(list).filter(function(s){return !fuera(s.nu
 function w2(name,mk){var o=window[name];if(typeof o!=='function')return;window[name]=mk(o);}
 w2('extSesAlta',function(o){return function(j,list){return sinFuera(j,o.call(this,j,list));};});
 w2('extContar',function(o){return function(n,id){return o.apply(this,arguments)&&!fuera(n,id);};});
-['extDesglose','extTextoMot','extRachaFaltas'].forEach(function(nm){
+['extDesglose','extTextoMot','extRachaFaltas','extTextoExtra'].forEach(function(nm){
   w2(nm,function(o){return function(j,list){return o.call(this,j,sinFuera(j,list));};});
 });
 
