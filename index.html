@@ -1000,7 +1000,7 @@ body.role-coach .manager-only-el{opacity:0.3;pointer-events:none;cursor:not-allo
   var CLAVES = ['bib_club','bib_jugadores','bib_sesiones','bib_partidos','bib_biblioteca','bib_juegos','bib_asistencia',
     'bib_auth','bib_festivos','bib_club_logo','bib_pizarra_boards','bib_ses_libres','bib_club_del',
     'pizarra_boards','pizarra_v2','pizarra_sync_vistas','ses_libres',
-    'sf7_sesiones_v1','sf8_sesiones_v1','sf11_sesiones_v1','valPendiente_v1','ext_alta','ext_motivo','ext_lesiones','ext_cedido','ext_copia','ext_prevision','ext_notas','ext_planb','clubLogo'];
+    'sf7_sesiones_v1','sf8_sesiones_v1','sf11_sesiones_v1','valPendiente_v1','ext_alta','ext_motivo','ext_flag','ext_lesiones','ext_cedido','ext_copia','ext_prevision','ext_notas','ext_planb','clubLogo'];
   var SET = {}; CLAVES.forEach(function (k) { SET[k] = 1; });
   // (bib_role, et_comp, bib_orden, piz_orden y cualquier otra clave se quedan en localStorage)
   var KEEP_BACKUPS = 5;
@@ -7813,6 +7813,8 @@ var KEY='ext_alta';
 var ALTA={};          // { idJugador: nº de sesión desde la que cuenta }
 var MOT={};           // { nºSesión: { idJugador: 'J' (justificada) | 'L' (lesión) } } — solo vale si ASISTENCIA===false
 var KEYM='ext_motivo';
+var FLAG={};          // { nºSesión: { idJugador: {r:1 retraso, m:1 molestia} } } — solo vale si ASISTENCIA===true
+var KEYF='ext_flag';
 var hooked=false, fbLoaded=false, campoAbierto=false;
 
 function warn(m,e){try{console.warn('[ext-mejoras] '+m,e||'');}catch(_){}}
@@ -7853,6 +7855,26 @@ function limpiaMotSesion(n){
   Object.keys(MOT[n]).forEach(function(id){if(d)d.ref(root()+'/'+KEYM+'/'+n+'/'+id).set(null).catch(function(e){warn('motivo',e);});});
   delete MOT[n];saveMot();
 }
+/* ───────── ETIQUETAS de quien asiste: retraso (r) y molestia (m). Cuentan como presente ───────── */
+function normFlag(v){var o={};if(v)Object.keys(v).forEach(function(n){var q=v[n];if(!q)return;var r={};Object.keys(q).forEach(function(id){var f=q[id];if(!f)return;var x={};if(f.r)x.r=1;if(f.m)x.m=1;if(x.r||x.m)r[id]=x;});if(Object.keys(r).length)o[n]=r;});return o;}
+function loadFlag(){try{FLAG=normFlag(JSON.parse(EtStore.getItem(KEYF)||'{}'));}catch(e){FLAG={};}}
+function saveFlag(){try{EtStore.setItem(KEYF,JSON.stringify(FLAG));}catch(e){}}
+function flagDe(n,id){var a=(typeof ASISTENCIA!=='undefined')&&ASISTENCIA[n];if(!a||a[id]!==true)return {};return (FLAG[n]&&FLAG[n][id])||{};}
+function setFlag(n,id,k,on){
+  var f=(FLAG[n]&&FLAG[n][id])||{};f={r:f.r,m:f.m};
+  if(on)f[k]=1;else delete f[k];
+  if(f.r||f.m){(FLAG[n]=FLAG[n]||{})[id]={};if(f.r)FLAG[n][id].r=1;if(f.m)FLAG[n][id].m=1;}
+  else if(FLAG[n]){delete FLAG[n][id];if(!Object.keys(FLAG[n]).length)delete FLAG[n];}
+  saveFlag();
+  var d=fb();if(d)d.ref(root()+'/'+KEYF+'/'+n+'/'+id).set((FLAG[n]&&FLAG[n][id])||null).catch(function(e){warn('flag',e);});
+}
+function limpiaFlag(n,id){
+  if(!FLAG[n]||!FLAG[n][id])return;
+  delete FLAG[n][id];if(!Object.keys(FLAG[n]).length)delete FLAG[n];saveFlag();
+  var d=fb();if(d)d.ref(root()+'/'+KEYF+'/'+n+'/'+id).set(null).catch(function(e){warn('flag',e);});
+}
+function limpiaFlagSesion(n){if(FLAG[n])Object.keys(FLAG[n]).forEach(function(id){limpiaFlag(n,id);});}
+window.extFlagDe=flagDe;
 /* ¿cuenta esa sesión para el porcentaje de ese jugador? (desde su alta; las justificadas y lesiones
    también cuentan: el % es la asistencia real) */
 function contar(n,id){return +n>=altaDe(id);}
@@ -7953,6 +7975,7 @@ function hookFb(){
   var d=fb();if(!d||hooked)return;hooked=true;
   d.ref(root()+'/'+KEY).on('value',function(s){ALTA=norm(s.val());saveLocal();fbLoaded=true;});
   d.ref(root()+'/'+KEYM).on('value',function(s){MOT=normMot(s.val());saveMot();if(campoAbierto)setTimeout(pintar,60);});
+  d.ref(root()+'/'+KEYF).on('value',function(s){FLAG=normFlag(s.val());saveFlag();if(campoAbierto)setTimeout(pintar,60);});
   d.ref(root()+'/asistencia').on('value',function(){setTimeout(function(){if(campoAbierto)pintar();},60);});
 }
 
@@ -7972,12 +7995,13 @@ var _tg=window.toggleAsist;
 if(typeof _tg==='function')window.toggleAsist=function(n,id){
   var r=_tg.apply(this,arguments);
   try{if(ASISTENCIA[n]&&ASISTENCIA[n][id]!==false&&MOT[n]&&MOT[n][id])setMot(n,id,null);}catch(e){warn('toggle',e);}
+  try{if(!ASISTENCIA[n]||ASISTENCIA[n][id]!==true)limpiaFlag(n,id);}catch(e){warn('toggle flag',e);}
   return r;
 };
 var _mt=window.marcarTodos;
 if(typeof _mt==='function')window.marcarTodos=function(n,val){
   var r=_mt.apply(this,arguments);
-  try{if(val===true)limpiaMotSesion(n);}catch(e){warn('marcarTodos',e);}
+  try{if(val===true)limpiaMotSesion(n);else limpiaFlagSesion(n);}catch(e){warn('marcarTodos',e);}
   return r;
 };
 /* pestaña Asistencia antigua: etiqueta de motivo en las fichas (solo presentación) */
@@ -8000,7 +8024,7 @@ if(typeof _ra==='function')window.renderAsistencia=function(){
 var _bc=window.backupConstruir;
 if(typeof _bc==='function')window.backupConstruir=function(){
   var d=_bc.apply(this,arguments);
-  try{d.almacen=d.almacen||{};d.almacen.ext_alta=JSON.stringify(ALTA);d.almacen.ext_motivo=JSON.stringify(MOT);}catch(e){warn('backup',e);}
+  try{d.almacen=d.almacen||{};d.almacen.ext_alta=JSON.stringify(ALTA);d.almacen.ext_motivo=JSON.stringify(MOT);d.almacen.ext_flag=JSON.stringify(FLAG);}catch(e){warn('backup',e);}
   return d;
 };
 var _ba=window.backupAplicar;
@@ -8009,6 +8033,7 @@ if(typeof _ba==='function')window.backupAplicar=function(d){
   try{
     var a=(d&&d.almacen)||{};
     if(a.ext_alta!==undefined){ALTA=norm(JSON.parse(a.ext_alta||'{}'));saveLocal();var f=fb();if(f)f.ref(root()+'/'+KEY).set(Object.keys(ALTA).length?ALTA:null).catch(function(e){warn('alta',e);});}
+    if(a.ext_flag!==undefined){FLAG=normFlag(JSON.parse(a.ext_flag||'{}'));saveFlag();var h2=fb();if(h2)h2.ref(root()+'/'+KEYF).set(Object.keys(FLAG).length?FLAG:null).catch(function(e){warn('flag',e);});}
     if(a.ext_motivo!==undefined){MOT=normMot(JSON.parse(a.ext_motivo||'{}'));saveMot();var g=fb();if(g)g.ref(root()+'/'+KEYM).set(Object.keys(MOT).length?MOT:null).catch(function(e){warn('motivo',e);});}
   }catch(e){warn('restaurar',e);}
   return r;
@@ -8023,6 +8048,10 @@ if(typeof _sw==='function')window.swapHistorial=function(a,b){
     Object.keys(MOT).forEach(function(n){
       var q=MOT[n]||{},x=q[a],y=q[b];
       setMot(n,a,y||null);setMot(n,b,x||null);
+    });
+    Object.keys(FLAG).forEach(function(n){
+      var q=FLAG[n]||{},x=q[a],y=q[b];
+      setFlag(n,a,'r',!!(y&&y.r));setFlag(n,a,'m',!!(y&&y.m));setFlag(n,b,'r',!!(x&&x.r));setFlag(n,b,'m',!!(x&&x.m));
     });
   }catch(e){warn('swap',e);}
   return r;
@@ -8098,6 +8127,7 @@ function put(num,id,val){
   if(!ASISTENCIA[num])ASISTENCIA[num]={};
   if(val===undefined)delete ASISTENCIA[num][id];else ASISTENCIA[num][id]=val;
   if(val!==false&&MOT[num]&&MOT[num][id])setMot(num,id,null);
+  if(val!==true)limpiaFlag(num,id);
   var d=fb();
   if(d){d.ref(root()+'/asistencia/'+num+'/'+id).set(val===undefined?null:val).catch(function(e){warn('asistencia',e);aviso('⚠️ No se pudo guardar. Revisa la conexión.');});}
   else{try{save('asistencia',ASISTENCIA);}catch(e){warn('save',e);}}
@@ -8119,17 +8149,20 @@ function pintar(){
   var S=sesList();if(!selNum){var sa=sesActual();selNum=sa?sa.num:null;}
   var ses=arr(SESIONES).find(function(s){return s.num===selNum;})||{};
   var J=arr(JUGADORES).filter(function(j){return j.activo!==false;});
-  var pres=0,aus=0,sin=0,nj=0,nl=0;
+  var pres=0,aus=0,sin=0,nj=0,nl=0,nr=0,nm=0;
   var tiles=J.map(function(j){
     var pre=selNum<altaDe(j.id);
     if(pre)return '<div class="xc-t xc-x">#'+E(j.dorsal)+' '+E(j.nombre)+'<small>Alta desde ses. '+altaDe(j.id)+'</small></div>';
     var e=estado(selNum,j.id),c='',t='Sin marcar',chips='';
-    if(e===true){c='xc-p';t='✅ Presente';pres++;}
+    if(e===true){
+      var fl=flagDe(selNum,j.id);c='xc-p';t='✅ Presente'+(fl.r?' · ⏱️':'')+(fl.m?' · 🩹':'');pres++;if(fl.r)nr++;if(fl.m)nm++;
+      chips='<div class="xc-chips"><span class="xc-chip'+(fl.r?' on':'')+'" data-flag="r" data-id="'+j.id+'">⏱️ Retraso</span><span class="xc-chip'+(fl.m?' on':'')+'" data-flag="m" data-id="'+j.id+'">🩹 Molestia</span></div>';
+    }
     else if(e===false){
       var m=motivoDe(selNum,j.id);
       if(m==='J'){c='xc-j';t='📝 Falta justificada';nj++;}
       else if(m==='L'){c='xc-l';t='🩹 Lesión';nl++;}
-      else{c='xc-a';t='❌ Falta';aus++;}
+      else{c='xc-a';t='❌ Sin avisar';aus++;}
       chips='<div class="xc-chips"><span class="xc-chip'+(m==='J'?' on':'')+'" data-mot="J" data-id="'+j.id+'">Justif.</span><span class="xc-chip'+(m==='L'?' on':'')+'" data-mot="L" data-id="'+j.id+'">🩹 Lesión</span></div>';
     }else sin++;
     return '<div class="xc-t '+c+'" data-id="'+j.id+'">#'+E(j.dorsal)+' '+E(j.nombre)+'<small>'+t+'</small>'+chips+'</div>';
@@ -8150,10 +8183,10 @@ function pintar(){
   '<select id="xc-ses" style="flex:1">'+S.map(function(s){return '<option value="'+s.num+'"'+(s.num===selNum?' selected':'')+'>Ses. '+s.num+(s.fechaReal?' · '+E(s.fechaReal):'')+' · '+E(s.tema||'')+'</option>';}).join('')+'</select>'+
   '<button class="xc-b" id="xc-cerrar">✕</button></div>'+
   '<div style="padding:10px 12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">'+
-  '<span style="font-weight:800">'+pres+' presentes · '+aus+' faltas'+(nj?' · '+nj+' justif.':'')+(nl?' · '+nl+(nl===1?' falta por lesión':' faltas por lesión'):'')+' · '+sin+' sin marcar</span>'+
+  '<span style="font-weight:800">'+pres+' presentes'+(nr?' · '+nr+(nr===1?' retraso':' retrasos'):'')+(nm?' · '+nm+(nm===1?' molestia':' molestias'):'')+' · '+aus+' sin avisar'+(nj?' · '+nj+' justif.':'')+(nl?' · '+nl+(nl===1?' falta por lesión':' faltas por lesión'):'')+' · '+sin+' sin marcar</span>'+
   '<button class="xc-b" id="xc-tp">Todos presentes</button><button class="xc-b" id="xc-lm">Limpiar</button>'+
   '<button class="xc-b" id="xc-al">'+(verAltas?'Ocultar':'Incorporaciones')+'</button></div>'+nota+
-  '<div style="padding:0 12px;font-size:12px;color:#64748B">Toca un jugador: presente → falta → sin marcar. En una falta, pulsa «Justif.» o «Lesión». Se guarda al instante.</div>'+
+  '<div style="padding:0 12px;font-size:12px;color:#64748B">Toca un jugador: presente → sin avisar → sin marcar. En un presente puedes marcar «Retraso» o «Molestia»; en una falta, «Justif.» o «Lesión». Se guarda al instante.</div>'+
   '<div class="xc-grid">'+tiles+'</div>'+altas;
   ov.querySelector('#xc-ses').onchange=function(){selNum=+this.value;pintar();};
   ov.querySelector('#xc-cerrar').onclick=cerrar;
@@ -8161,7 +8194,8 @@ function pintar(){
   ov.querySelector('#xc-lm').onclick=function(){if(confirm('¿Quitar todas las marcas de esta sesión?')){arr(JUGADORES).forEach(function(j){if(estado(selNum,j.id)!==undefined)put(selNum,j.id,undefined);});pintar();}};
   ov.querySelector('#xc-al').onclick=function(){verAltas=!verAltas;pintar();};
   ov.querySelectorAll('.xc-t[data-id]').forEach(function(t){t.onclick=function(){tocar(+t.getAttribute('data-id'));};});
-  ov.querySelectorAll('.xc-chip').forEach(function(c){c.onclick=function(ev){ev.stopPropagation();var id=+c.getAttribute('data-id'),m=c.getAttribute('data-mot');setMot(selNum,id,motivoDe(selNum,id)===m?null:m);pintar();};});
+  ov.querySelectorAll('.xc-chip[data-mot]').forEach(function(c){c.onclick=function(ev){ev.stopPropagation();var id=+c.getAttribute('data-id'),m=c.getAttribute('data-mot');setMot(selNum,id,motivoDe(selNum,id)===m?null:m);pintar();};});
+  ov.querySelectorAll('.xc-chip[data-flag]').forEach(function(c){c.onclick=function(ev){ev.stopPropagation();var id=+c.getAttribute('data-id'),k=c.getAttribute('data-flag');setFlag(selNum,id,k,!flagDe(selNum,id)[k]);pintar();};});
   ov.querySelectorAll('select[data-alta]').forEach(function(s){s.onchange=function(){setAlta(+s.getAttribute('data-alta'),+s.value);pintar();};});
   ov.querySelectorAll('input[data-altafecha]').forEach(function(i){i.onchange=function(){if(i.value){setAlta(+i.getAttribute('data-altafecha'),sesDesdeFecha(i.value));pintar();}};});
 }
@@ -8173,7 +8207,7 @@ function visible(){try{return !!(typeof currentRole!=='undefined'&&currentRole);
 
 function init(){
   try{
-    loadLocal();loadMot();css();
+    loadLocal();loadMot();loadFlag();css();
     btn=document.createElement('button');btn.id='ext-campo-btn';btn.title='Modo campo: asistencia rápida';btn.innerHTML='<span>⚡</span>Campo';btn.onclick=abrir;document.body.appendChild(btn);
     ov=document.createElement('div');ov.id='ext-campo';document.body.appendChild(ov);
     setInterval(function(){btn.style.display=(visible()&&!campoAbierto)?'block':'none';},1200);
