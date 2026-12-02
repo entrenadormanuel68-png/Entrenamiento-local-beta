@@ -58,6 +58,9 @@ button,input,select,textarea{font-family:inherit}
 /* MAIN */
 #main{max-width:1280px;margin:0 auto;padding:20px 16px}
 .section{display:none}.section.active{display:block}
+/* La barra de pestañas se sustituye por el menú de Inicio: solo queda el botón Inicio (las demás pestañas siguen en el código, ocultas) */
+#nav .nav-btn:not(.nav-inicio){display:none}
+#nav .nav-inicio{flex:1;text-align:left;padding:10px 0;font-size:13px;color:#fff;border-bottom-color:#F97316}
 /* Menú de inicio */
 .ini-grupo{margin-bottom:18px}
 .ini-grupo-t{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#64748B;margin:0 0 8px 2px}
@@ -258,7 +261,7 @@ body.role-coach .manager-only-el{opacity:0.3;pointer-events:none;cursor:not-allo
     </div>
     <div id="progress-bar"><div id="progress-fill" style="width:0%"></div></div>
     <div id="nav">
-      <button class="nav-btn active" onclick="goSection('inicio')">🏠 Inicio</button>
+      <button class="nav-btn nav-inicio" onclick="goSection('inicio')">🏠 Inicio</button>
       <button class="nav-btn" onclick="goSection('resumen')">📊 Resumen</button>
       <button class="nav-btn" onclick="goSection('club')">⚽ Club</button>
       <button class="nav-btn" onclick="goSection('calendario')">📅 Calendario</button>
