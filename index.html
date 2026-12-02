@@ -61,6 +61,11 @@ button,input,select,textarea{font-family:inherit}
 /* La barra de pestañas se sustituye por el menú de Inicio: solo queda el botón Inicio (las demás pestañas siguen en el código, ocultas) */
 #nav .nav-btn:not(.nav-inicio){display:none}
 #nav .nav-inicio{flex:1;text-align:left;padding:10px 0;font-size:13px;color:#fff;border-bottom-color:#F97316}
+/* Móvil: evitar que desplegables y filas de formulario ensanchen la página (Asistencia, Club, Partidos) */
+#asist-sesion{min-width:180px;max-width:100%}
+#sec-club .field input,#sec-club .field select,#dias-config-wrap select{min-width:0}
+@media(max-width:420px){#sec-partidos .statbox{padding-left:2px;padding-right:2px;min-width:0}}
+@media(max-width:700px){#sec-club .g2{grid-template-columns:minmax(0,1fr)}}
 /* Menú de inicio */
 .ini-grupo{margin-bottom:18px}
 .ini-grupo-t{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#64748B;margin:0 0 8px 2px}
