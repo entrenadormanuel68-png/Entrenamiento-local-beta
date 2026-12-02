@@ -58,6 +58,16 @@ button,input,select,textarea{font-family:inherit}
 /* MAIN */
 #main{max-width:1280px;margin:0 auto;padding:20px 16px}
 .section{display:none}.section.active{display:block}
+/* Menú de inicio */
+.ini-grupo{margin-bottom:18px}
+.ini-grupo-t{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#64748B;margin:0 0 8px 2px}
+.ini-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.ini-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:92px;padding:14px 8px;background:#fff;border:1px solid #E2E8F0;border-radius:14px;box-shadow:0 1px 4px rgba(15,23,42,.06);cursor:pointer;font-family:inherit;color:#1E3A5F;transition:transform .12s,box-shadow .12s,border-color .12s}
+.ini-btn:hover{transform:translateY(-2px);box-shadow:0 4px 14px rgba(15,23,42,.12);border-color:#F97316}
+.ini-btn:active{transform:scale(.97)}
+.ini-ico{font-size:30px;line-height:1}
+.ini-txt{font-size:13px;font-weight:700;text-align:center;line-height:1.2}
+@media (max-width:520px){.ini-grid{grid-template-columns:repeat(2,1fr);gap:10px}.ini-btn{min-height:84px}}
 /* CARDS */
 .card{background:#fff;border-radius:12px;padding:18px;border:1px solid #E2E8F0;margin-bottom:14px}
 .card-title{font-size:12px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px}
@@ -248,7 +258,8 @@ body.role-coach .manager-only-el{opacity:0.3;pointer-events:none;cursor:not-allo
     </div>
     <div id="progress-bar"><div id="progress-fill" style="width:0%"></div></div>
     <div id="nav">
-      <button class="nav-btn active" onclick="goSection('resumen')">📊 Resumen</button>
+      <button class="nav-btn active" onclick="goSection('inicio')">🏠 Inicio</button>
+      <button class="nav-btn" onclick="goSection('resumen')">📊 Resumen</button>
       <button class="nav-btn" onclick="goSection('club')">⚽ Club</button>
       <button class="nav-btn" onclick="goSection('calendario')">📅 Calendario</button>
       <button class="nav-btn" onclick="goSection('partidos')">🏆 Partidos</button>
@@ -269,8 +280,33 @@ body.role-coach .manager-only-el{opacity:0.3;pointer-events:none;cursor:not-allo
 <!-- MAIN -->
 <div id="main">
 
+<!-- ═══════════ INICIO ═══════════ -->
+<div id="sec-inicio" class="section active">
+  <div class="ini-grupo"><div class="ini-grupo-t">Día a día</div><div class="ini-grid">
+    <button class="ini-btn" onclick="goSection('resumen')"><span class="ini-ico">📊</span><span class="ini-txt">Resumen</span></button>
+    <button class="ini-btn" onclick="goSection('calendario')"><span class="ini-ico">📅</span><span class="ini-txt">Calendario</span></button>
+    <button class="ini-btn" onclick="goSection('partidos')"><span class="ini-ico">🏆</span><span class="ini-txt">Partidos</span></button>
+    <button class="ini-btn" onclick="goSection('sesiones')"><span class="ini-ico">📋</span><span class="ini-txt">Sesiones</span></button>
+    <button class="ini-btn" onclick="goSection('asistencia')"><span class="ini-ico">✅</span><span class="ini-txt">Asistencia</span></button>
+  </div></div>
+  <div class="ini-grupo"><div class="ini-grupo-t">Equipo</div><div class="ini-grid">
+    <button class="ini-btn" onclick="goSection('club')"><span class="ini-ico">⚽</span><span class="ini-txt">Club</span></button>
+    <button class="ini-btn" onclick="goSection('jugadores')"><span class="ini-ico">👥</span><span class="ini-txt">Jugadores</span></button>
+    <button class="ini-btn" onclick="goSection('pizarra')"><span class="ini-ico">🖊️</span><span class="ini-txt">Pizarra</span></button>
+  </div></div>
+  <div class="ini-grupo"><div class="ini-grupo-t">Contenido</div><div class="ini-grid">
+    <button class="ini-btn" onclick="goSection('biblioteca')"><span class="ini-ico">📚</span><span class="ini-txt">Biblioteca</span></button>
+    <button class="ini-btn" onclick="goSection('missesiones')"><span class="ini-ico">📝</span><span class="ini-txt">Mis Sesiones</span></button>
+  </div></div>
+  <div class="ini-grupo"><div class="ini-grupo-t">Sistemas de juego</div><div class="ini-grid">
+    <button class="ini-btn" onclick="goSection('sistemasf7')"><span class="ini-ico">📐</span><span class="ini-txt">Fútbol 7</span></button>
+    <button class="ini-btn" onclick="goSection('sistemasf8')"><span class="ini-ico">📐</span><span class="ini-txt">Fútbol 8</span></button>
+    <button class="ini-btn" onclick="goSection('sistemasf11')"><span class="ini-ico">📐</span><span class="ini-txt">Fútbol 11</span></button>
+  </div></div>
+</div>
+
 <!-- ═══════════ RESUMEN ═══════════ -->
-<div id="sec-resumen" class="section active">
+<div id="sec-resumen" class="section">
   <div id="res-stats" class="g4" style="margin-bottom:16px"></div>
   <div id="res-comp"></div>
   <div class="g3">
@@ -1463,7 +1499,7 @@ let BIBLIOTECA=[
 let JUEGOS=[];
 // ASISTENCIA: { sesNum: { jugId: true/false } }
 let ASISTENCIA={};
-let currentSection="resumen";
+let currentSection="inicio";
 let calFiltroFase=0;
 let partidoAbierto=null;
 let partidoTab="datos";
@@ -1567,7 +1603,8 @@ function goSection(id){
 }
 
 function renderSection(id){
-  if(id==="resumen")renderResumen();
+  if(id==="inicio"){try{window.scrollTo(0,0);}catch(e){}}
+  else if(id==="resumen")renderResumen();
   else if(id==="club")renderClub();
   else if(id==="calendario")renderCalendario();
   else if(id==="partidos")renderPartidos();
