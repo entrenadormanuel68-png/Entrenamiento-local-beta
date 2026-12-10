@@ -75,7 +75,37 @@ button,input,select,textarea{font-family:inherit}
 .ini-btn:active{transform:scale(.97)}
 .ini-ico{font-size:30px;line-height:1}
 .ini-txt{font-size:13px;font-weight:700;text-align:center;line-height:1.2}
-@media (max-width:520px){.ini-grid{grid-template-columns:repeat(2,1fr);gap:10px}.ini-btn{min-height:84px}}
+@media (max-width:520px){.ini-btn{min-height:84px}}
+/* Inicio compacto: accesos rápidos + tarjetas horizontales */
+.ini-quick{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:8px;margin:0 0 12px}
+.ini-q{display:flex;align-items:center;justify-content:center;gap:6px;height:48px;border:none;border-radius:12px;color:#fff;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 2px 6px rgba(15,23,42,.15);white-space:nowrap;min-width:0}
+.ini-q:active{transform:scale(.97)}
+.ini-q-campo{background:#F97316}.ini-q-reloj{background:#0F766E}.ini-q-reloj.run{background:#16A34A}.ini-q-reloj.fin{background:#DC2626}.ini-q-nota{background:#7C3AED}
+.ini-q span{font-size:18px;line-height:1}
+body:has(#sec-inicio.active) #ext-campo-btn,body:has(#sec-inicio.active) #ext-reloj-btn,body:has(#sec-inicio.active) #ext-nota-btn{display:none!important}
+#sec-inicio.section.active{padding-bottom:16px}
+@media (max-width:700px){
+#club-header{padding:6px 0 2px}
+#club-logo{width:30px;height:30px;font-size:16px}
+#club-info{margin-left:8px}
+#club-info h1{font-size:14px}
+#club-info p{font-size:10.5px}
+#progress-bar{margin:3px 0 0}
+#nav .nav-inicio{padding:6px 0;font-size:12.5px}
+#topbar-inner{padding:0 12px}
+#main{padding:10px 12px}
+.ini-grupo{margin-bottom:12px}
+.ini-grupo-t{margin:0 0 6px 2px;font-size:10.5px}
+.ini-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ini-btn{flex-direction:row;justify-content:flex-start;gap:8px;min-height:52px;height:52px;padding:0 10px;border-radius:12px;text-align:left}
+.ini-ico{font-size:22px;width:24px;text-align:center;flex:none}
+.ini-txt{font-size:13.5px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:clip;min-width:0}
+.ini-grid.ini-grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ini-grid-3 .ini-btn{justify-content:center;padding:0 4px}
+.ini-grid-3 .ini-ico{display:none}
+.ini-grid-3 .ini-txt{text-align:center;font-size:13px}
+}
+@media (min-width:701px){.ini-grid.ini-grid-3{grid-template-columns:repeat(3,minmax(150px,1fr))}.ini-quick{max-width:560px}}
 /* CARDS */
 .card{background:#fff;border-radius:12px;padding:18px;border:1px solid #E2E8F0;margin-bottom:14px}
 .card-title{font-size:12px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px}
@@ -290,6 +320,11 @@ body.role-coach .manager-only-el{opacity:0.3;pointer-events:none;cursor:not-allo
 
 <!-- ═══════════ INICIO ═══════════ -->
 <div id="sec-inicio" class="section active">
+  <div class="ini-quick">
+    <button type="button" class="ini-q ini-q-campo" onclick="var b=document.getElementById('ext-campo-btn');if(b)b.click()"><span>⚡</span>Campo</button>
+    <button type="button" id="ini-q-reloj" class="ini-q ini-q-reloj" onclick="var b=document.getElementById('ext-reloj-btn');if(b)b.click()"><span>⏱</span><b id="ini-q-reloj-t" style="font-weight:800">Reloj</b></button>
+    <button type="button" class="ini-q ini-q-nota" onclick="var b=document.getElementById('ext-nota-btn');if(b)b.click()"><span>📝</span>Nota</button>
+  </div>
   <div class="ini-grupo"><div class="ini-grupo-t">Día a día</div><div class="ini-grid">
     <button class="ini-btn" onclick="goSection('resumen')"><span class="ini-ico">📊</span><span class="ini-txt">Resumen</span></button>
     <button class="ini-btn" onclick="goSection('calendario')"><span class="ini-ico">📅</span><span class="ini-txt">Calendario</span></button>
@@ -306,12 +341,18 @@ body.role-coach .manager-only-el{opacity:0.3;pointer-events:none;cursor:not-allo
     <button class="ini-btn" onclick="goSection('missesiones')"><span class="ini-ico">📝</span><span class="ini-txt">Mis Sesiones</span></button>
     <button class="ini-btn" onclick="goSection('pizarra')"><span class="ini-ico">🖊️</span><span class="ini-txt">Pizarra</span></button>
   </div></div>
-  <div class="ini-grupo"><div class="ini-grupo-t">Sistemas de juego</div><div class="ini-grid">
+  <div class="ini-grupo"><div class="ini-grupo-t">Sistemas de juego</div><div class="ini-grid ini-grid-3">
     <button class="ini-btn" onclick="goSection('sistemasf7')"><span class="ini-ico">📐</span><span class="ini-txt">Fútbol 7</span></button>
     <button class="ini-btn" onclick="goSection('sistemasf8')"><span class="ini-ico">📐</span><span class="ini-txt">Fútbol 8</span></button>
     <button class="ini-btn" onclick="goSection('sistemasf11')"><span class="ini-ico">📐</span><span class="ini-txt">Fútbol 11</span></button>
   </div></div>
 </div>
+
+<script>
+(function(){try{setInterval(function(){var q=document.getElementById('ini-q-reloj'),f=document.getElementById('ext-reloj-btn');if(!q||!f)return;
+var c=f.classList.contains('run')?'run':f.classList.contains('fin')?'fin':'';q.className='ini-q ini-q-reloj'+(c?' '+c:'');
+var sp=f.querySelector('span'),t=document.getElementById('ini-q-reloj-t');if(t)t.textContent=(c==='run'&&sp&&sp.textContent.trim())?sp.textContent.trim():'Reloj';},1000);}catch(e){}})();
+</script>
 
 <!-- ═══════════ RESUMEN ═══════════ -->
 <div id="sec-resumen" class="section">
