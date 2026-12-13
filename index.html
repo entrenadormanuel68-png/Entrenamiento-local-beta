@@ -1684,6 +1684,10 @@ function updateHeader(){
 // ═══════════════════════════════════════════════════════════════
 // RESUMEN
 // ═══════════════════════════════════════════════════════════════
+// Marcador para mostrar: el equipo local siempre va primero (los datos internos siguen siendo «nosotros - rival»)
+function marc(p,a,b,sep){sep=sep==null?' – ':sep;return (p&&p.local===false)?(b+sep+a):(a+sep+b);}
+function marcN(p,a,b,sep){sep=sep==null?' – ':sep;if(p&&p.local===false){var cl=(typeof CLUB!=='undefined'&&CLUB.nombre)||'C.D. Llosetense';return (p.rival||'Rival')+' '+b+sep+a+' '+cl;}return a+sep+b;}
+function marcS(p,str,sep){var m=String(str==null?'':str).split('-');if(m.length!==2)return String(str==null?'':str);return marc(p,m[0].trim(),m[1].trim(),sep);}
 function getPartidoTotales(p){
   let gf=0,gc=0;
   p.periodos.forEach(pe=>{gf+=pe.goles.filter(g=>!g.esPropio).length;gc+=pe.goles.filter(g=>g.esPropio).length+(pe.golesRival||0);});
@@ -2367,7 +2371,7 @@ function renderPartidos(){
       </div>
       <div style="font-weight:700;font-size:13px;color:${p.rival?"#1e293b":"#94A3B8"};margin-bottom:2px">${p.rival?`${p.local?"🏠 (L)":"✈️ (V)"} vs ${p.rival}`:"— Sin configurar —"}</div>
       ${p.rival?`<div style="font-size:11px;color:#64748B">${p.fecha||""} · ${p.tipo}</div>`:""}
-      ${t?`<div style="font-size:20px;font-weight:800;color:#1E3A5F;margin-top:4px">${t.gf} – ${t.gc}</div>`:""}
+      ${t?`<div style="font-size:20px;font-weight:800;color:#1E3A5F;margin-top:4px">${marc(p,t.gf,t.gc)}</div>`:""}
     </div>`;
   });
   html+=`</div>`;
@@ -2400,7 +2404,7 @@ function renderPartidoDetalle(){
   let html=`<div style="display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap">
     <button class="btn btn-ghost btn-sm" onclick="closePartido()">← Partidos</button>
     <div style="font-weight:700;color:#374151;font-size:14px">J${p.id}${p.rival?` – ${p.local?"🏠(L)":"✈️(V)"} vs ${p.rival}`:""}</div>
-    ${hasRes?`<div style="background:${rBg};border:1px solid ${rCol}30;border-radius:8px;padding:4px 12px;font-weight:800;font-size:16px;color:${rCol}">${t.gf} – ${t.gc}</div>`:""}
+    ${hasRes?`<div style="background:${rBg};border:1px solid ${rCol}30;border-radius:8px;padding:4px 12px;font-weight:800;font-size:16px;color:${rCol}">${marc(p,t.gf,t.gc)}</div>`:""}
     <button class="btn btn-wa btn-sm" onclick="convocatoriaWA(${p.id})">📱 Convocatoria WhatsApp</button>
     <button class="btn btn-ghost btn-sm" onclick="setPartidoTab('hoja')" title="Hoja del partido para enviar por WhatsApp o PDF">📄 Hoja / PDF</button>
     <button class="btn btn-wa btn-sm" onclick="exportarInformePartido(${p.id})" title="Enviar el resumen del partido por WhatsApp">📋 Resumen WA</button>
@@ -2552,7 +2556,7 @@ function renderPartidoDetalle(){
       const gfP=pe2.goles.filter(g=>!g.esPropio).length;
       const gcP=pe2.goles.filter(g=>g.esPropio).length+(pe2.golesRival||0);
       parciales+=`<div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0;border-bottom:${i<3?"1px solid rgba(255,255,255,0.1)":"none"};font-weight:${i===pi?700:400}">
-        <span style="color:${i===pi?"#FDE68A":"#93C5FD"}">P${i+1}</span><span>${gfP} – ${gcP}</span></div>`;
+        <span style="color:${i===pi?"#FDE68A":"#93C5FD"}">P${i+1}</span><span>${marc(p,gfP,gcP)}</span></div>`;
     });
 
     html+=`<div class="g2">
@@ -2591,7 +2595,7 @@ function renderPartidoDetalle(){
           ${parciales}
           <div style="display:flex;justify-content:space-between;font-size:15px;font-weight:800;margin-top:7px;padding-top:7px;border-top:1px solid rgba(255,255,255,0.2)">
             <span>TOTAL</span>
-            <span style="color:${t.r==="V"?"#6EE7B7":t.r==="E"?"#FDE68A":"#FCA5A5"}">${t.gf} – ${t.gc} · ${t.r} · ${t.pts}pts</span>
+            <span style="color:${t.r==="V"?"#6EE7B7":t.r==="E"?"#FDE68A":"#FCA5A5"}">${marc(p,t.gf,t.gc)} · ${t.r} · ${t.pts}pts</span>
           </div>
         </div>
       </div>
@@ -2610,8 +2614,8 @@ function renderPartidoDetalle(){
     html+=`<div>
       <div style="background:${resBg};border:2px solid ${resColor};border-radius:12px;padding:14px 18px;margin-bottom:16px;text-align:center">
         <div style="font-size:11px;font-weight:700;color:${resColor};margin-bottom:4px">RESULTADO FINAL${p.resultadoFinal?' (OFICIAL)':' (suma de cuartos)'}</div>
-        <div style="font-size:32px;font-weight:900;color:#1E3A5F">${p.resultadoFinal?p.resultadoFinal.replace('-',' – '):`${totalGF} – ${totalGC}`}</div>
-        ${p.resultadoFinal?`<div style="font-size:12px;color:#64748B;margin-top:3px">Suma cuartos: ${totalGF} – ${totalGC}</div>`:''}
+        <div style="font-size:32px;font-weight:900;color:#1E3A5F">${p.resultadoFinal?marcS(p,p.resultadoFinal):marc(p,totalGF,totalGC)}</div>
+        ${p.resultadoFinal?`<div style="font-size:12px;color:#64748B;margin-top:3px">Suma cuartos: ${marc(p,totalGF,totalGC)}</div>`:''}
         <div style="font-size:14px;font-weight:800;color:${resColor};margin-top:4px">${res==="V"?"✅ VICTORIA":res==="D"?"❌ DERROTA":"🟡 EMPATE"}</div>
       </div>
       <div style="background:#1E3A5F;border-radius:10px;padding:14px;margin-bottom:16px;color:white">
@@ -3280,7 +3284,7 @@ function exportarInformePartido(pid){
   txt+=`📅 ${p.fecha||'—'} · ⏰ ${p.hora||'—'}\n`;
   txt+=`📍 ${p.lugarConvocatoria||'—'}\n`;
   txt+=`🏟️ ${p.formatoCampo} · ${p.formacion}\n\n`;
-  txt+=`📊 RESULTADO FINAL: ${totalGoles} - ${totalRival}\n\n`;
+  txt+=`📊 RESULTADO FINAL: ${marcN(p,totalGoles,totalRival,' - ')}\n\n`;
   toArr(p.periodos).forEach((pe,i)=>{
     const gJ=toArr(pe.goles).length;
     const gR=pe.golesRival||0;
@@ -3321,7 +3325,7 @@ function exportarInformePartidoCSV(pid){
     ['Formato',p.formatoCampo||''],
     ['Formación',p.formacion||''],
     ['',''],
-    ['RESULTADO FINAL',totalGoles+' - '+totalRival],
+    ['RESULTADO FINAL',marcN(p,totalGoles,totalRival,' - ')],
     ['','']
   ];
   toArr(p.periodos).forEach((pe,i)=>{
@@ -6465,13 +6469,13 @@ async function render(p){
   g.fillStyle='rgba(255,255,255,.85)';g.textAlign='center';g.font='700 18px '+FONT;
   g.fillText('RESULTADO FINAL',bx+bw/2,by+27);
   g.fillStyle='#fff';g.font='800 66px '+FONT;
-  g.fillText(D.hasScore?(D.res.gf+'  –  '+D.res.gc):'–  –  –',bx+bw/2,by+88);
+  g.fillText(D.hasScore?marc(p,D.res.gf,D.res.gc,'  –  '):'–  –  –',bx+bw/2,by+88);
   g.font='700 18px '+FONT;
   g.fillText(D.r==='V'?'VICTORIA':D.r==='D'?'DERROTA':D.r==='E'?'EMPATE':'PENDIENTE',bx+bw/2,by+110);
   g.textAlign='left';
   if(D.off&&(D.off.gf!==D.sumGf||D.off.gc!==D.sumGc)){
     g.fillStyle=MUT;g.font='500 17px '+FONT;g.textAlign='right';
-    g.fillText('Suma de los cuartos: '+D.sumGf+' – '+D.sumGc,W-M,bh+by+22);g.textAlign='left';
+    g.fillText('Suma de los cuartos: '+marc(p,D.sumGf,D.sumGc),W-M,bh+by+22);g.textAlign='left';
   }
 
   // cuatro cuartos
@@ -6486,7 +6490,7 @@ async function render(p){
     g.fillStyle='#fff';g.font='800 25px '+FONT;g.fillText(QN[qi].toUpperCase(),cx+16,cy+32);
     g.fillStyle='#FDBA74';g.font='700 19px '+FONT;g.fillText(q.form,cx+196,cy+31);
     g.fillStyle='#fff';g.textAlign='right';g.font='800 30px '+FONT;
-    g.fillText(q.hasData?(q.gf+' – '+q.gc):'–',cx+cw-16,cy+34);g.textAlign='left';
+    g.fillText(q.hasData?marc(p,q.gf,q.gc):'–',cx+cw-16,cy+34);g.textAlign='left';
     // campo
     var px=cx,py=cy+46,pw=cw,ph=388;
     for(var i=0;i<8;i++){g.fillStyle=i%2?'#2A7F38':'#2F8A3E';g.fillRect(px,py+ph*i/8,pw,ph/8+1);}
@@ -6666,13 +6670,13 @@ function texto(p){
   var f=fechaLarga(p.fecha);if(f||p.hora)t+='📅 '+f+(p.hora?' · ⏰ '+p.hora:'')+'\n';
   t+='🏟️ '+(FNOM[D.fmt]||D.fmt)+' · '+(p.local?'Local':'Visitante')+'\n\n';
   if(D.hasScore){
-    t+='📊 *RESULTADO FINAL: '+D.res.gf+' – '+D.res.gc+'*  '+(D.r==='V'?'✅ VICTORIA':D.r==='D'?'❌ DERROTA':'🟡 EMPATE')+'\n';
-    if(D.off&&(D.off.gf!==D.sumGf||D.off.gc!==D.sumGc))t+='(suma de cuartos: '+D.sumGf+' – '+D.sumGc+')\n';
+    t+='📊 *RESULTADO FINAL: '+marcN(p,D.res.gf,D.res.gc)+'*  '+(D.r==='V'?'✅ VICTORIA':D.r==='D'?'❌ DERROTA':'🟡 EMPATE')+'\n';
+    if(D.off&&(D.off.gf!==D.sumGf||D.off.gc!==D.sumGc))t+='(suma de cuartos: '+marc(p,D.sumGf,D.sumGc)+')\n';
     t+='\n';
   }
   D.q.forEach(function(q,qi){
     if(!q.hasData){t+='*'+QN[qi].toUpperCase()+'* — sin registrar\n\n';return;}
-    t+='*'+QN[qi].toUpperCase()+'* · '+q.form+' · '+q.gf+' – '+q.gc+'\n';
+    t+='*'+QN[qi].toUpperCase()+'* · '+q.form+' · '+marc(p,q.gf,q.gc)+'\n';
     var once=q.slots.filter(function(s){return s.j;}).map(function(s){return s.pos.l+' '+(D.names[s.j.id]||primer(s.j));});
     if(once.length)t+='👕 '+once.join(' · ')+'\n';
     var gt=golesTxt(q,D.names);if(gt)t+='⚽ '+gt+'\n';
@@ -7064,7 +7068,7 @@ window.valJugadorHTML=function(j){
   h+='<div class="vl-tw"><table class="vl-tb"><thead><tr><th>Partido</th><th>Res.</th><th>Cuartos</th>'+CRIT.map(function(c){return '<th>'+c.n.slice(0,3)+'</th>';}).join('')+'<th>Total</th></tr></thead><tbody>';
   S.lista.slice().reverse().forEach(function(x){
     var res='',p=x.p;
-    try{if(_partidoJugado(p)){var t=getPartidoTotales(p);res=t.gf+'–'+t.gc+' '+t.r;}}catch(e){}
+    try{if(_partidoJugado(p)){var t=getPartidoTotales(p);res=marc(p,t.gf,t.gc,'–')+' '+t.r;}}catch(e){}
     h+='<tr class="go" onclick="valIrPartido('+p.id+')" title="Ver la valoración de este partido"><td class="n"><i>J'+p.id+'</i>'+esc(p.rival||'(sin rival)')+'</td><td>'+esc(res)+'</td><td>'+x.r.q+'</td>'
      +CRIT.map(function(c){return '<td>'+chip(x.r.c[c.k],true)+'</td>';}).join('')
      +'<td class="vl-tot">'+(x.r.total!=null?fmt1(x.r.total)+'<small>de 25</small>':'<small>parcial</small>')+'</td></tr>';
@@ -7091,7 +7095,7 @@ function textoWA(p){
   t+='⚽ *'+((typeof CLUB!=='undefined'&&CLUB.nombre)||'Mi equipo')+'*'+((typeof CLUB!=='undefined'&&CLUB.categoria)?' · '+CLUB.categoria:'')+'\n';
   t+='🆚 *'+(p.local?'vs ':'en ')+(p.rival||'Rival')+'* · Jornada '+p.id+(p.tipo?' · '+p.tipo:'')+'\n';
   var f=fechaLarga(p.fecha);if(f)t+='📅 '+f+'\n';
-  try{if(_partidoJugado(p)){var tt=getPartidoTotales(p);t+='📊 Resultado: *'+tt.gf+' – '+tt.gc+'* '+(tt.r==='V'?'✅':tt.r==='D'?'❌':'🟡')+'\n';}}catch(e){}
+  try{if(_partidoJugado(p)){var tt=getPartidoTotales(p);t+='📊 Resultado: *'+marcN(p,tt.gf,tt.gc)+'* '+(tt.r==='V'?'✅':tt.r==='D'?'❌':'🟡')+'\n';}}catch(e){}
   t+='\n';
   var largo=rows.length>12;
   rows.forEach(function(r){
@@ -7164,7 +7168,7 @@ function cabecera(g,p,titulo,logo,res){
   var bx=W-M-300,by=128,bw=300,bh=102;
   g.fillStyle='#EEF2F7';rr(g,bx,by,bw,bh,14);g.fill();
   g.fillStyle=MUT;g.textAlign='center';g.font='700 16px '+FONT;g.fillText('RESULTADO FINAL',bx+bw/2,by+26);
-  g.fillStyle=NAVY;g.font='800 52px '+FONT;g.fillText(res?(res.gf+'  –  '+res.gc):'___  –  ___',bx+bw/2,by+82);
+  g.fillStyle=NAVY;g.font='800 52px '+FONT;g.fillText(res?marc(p,res.gf,res.gc,'  –  '):'___  –  ___',bx+bw/2,by+82);
   g.textAlign='left';
   return 250;
 }
@@ -7201,7 +7205,7 @@ async function hojaCanvas(p,opt){
     g.fillStyle='#fff';g.font='800 22px '+FONT;g.textAlign='left';g.textBaseline='middle';g.fillText((i+1)+'.º CUARTO',M+14,y+23);
     g.font='500 15px '+FONT;g.fillStyle='#FDBA74';
     var gq=golesCuarto(p,i);
-    g.fillText(formQ(p,pe)+(opt.filled?(gq.any?'   '+gq.gf+' – '+gq.gc:''):'   ___ – ___'),M+14+g.measureText((i+1)+'.º CUARTO').width+34,y+24);
+    g.fillText(formQ(p,pe)+(opt.filled?(gq.any?'   '+marc(p,gq.gf,gq.gc):''):'   ___ – ___'),M+14+g.measureText((i+1)+'.º CUARTO').width+34,y+24);
     g.fillStyle='#fff';g.font='700 15px '+FONT;g.textAlign='center';
     CRIT.forEach(function(c,ci){g.fillText(c.n,M+nameW+ci*colW+colW/2,y+24);});
     g.textAlign='left';g.textBaseline='alphabetic';
@@ -8172,13 +8176,13 @@ window.exportarInformePartidoCSV=function(pid){
     ['INFORME DE PARTIDO',''],['Club',S(CLUB.nombre)],['Rival',S(p.rival)],['Fecha',fmtFecha(p.fecha)],
     ['Hora',S(p.hora)],['Local/Visitante',p.local?'Local':'Visitante'],['Lugar',S(p.lugarConvocatoria)],
     ['Formato',S(p.formatoCampo)],['Formación',S(p.formacion)],['',''],
-    ['RESULTADO FINAL',fin.gf+' - '+fin.gc+(oficial?' (oficial)':' (suma de cuartos)')]
+    ['RESULTADO FINAL',marcN(p,fin.gf,fin.gc,' - ')+(oficial?' (oficial)':' (suma de cuartos)')]
   ];
-  if(oficial&&(gf!==fin.gf||gc!==fin.gc))rows.push(['Suma de cuartos',gf+' - '+gc]);
+  if(oficial&&(gf!==fin.gf||gc!==fin.gc))rows.push(['Suma de cuartos',marc(p,gf,gc,' - ')]);
   rows.push(['','']);
   pers.forEach(function(pe,i){
     var g=cuarto(pe);
-    rows.push(['Período P'+(i+1),'Formación: '+S(pe.formacion||p.formacion)+'  Resultado: '+g.gf+'-'+g.gc]);
+    rows.push(['Período P'+(i+1),'Formación: '+S(pe.formacion||p.formacion)+'  Resultado: '+marc(p,g.gf,g.gc,'-')]);
     Object.entries(pe.alineacion||{}).forEach(function(kv){
       var j=nom(kv[1]);if(j)rows.push(['  '+kv[0],'#'+S(j.dorsal)+' '+S(j.nombre)]);
     });
@@ -8485,7 +8489,7 @@ function statsJugador(j,tipo){
     if(q>0||g>0||pr>0){
       var r=resultado(p);
       o.partidos.push({rival:p.rival,fecha:p.fecha||'',tipo:p.tipo||'Amistoso',cuartos:q,goles:g,propias:pr,
-        val:vs.length?vs.reduce(function(a,b){return a+b;},0)/vs.length:null,res:r.gf+'-'+r.gc});
+        val:vs.length?vs.reduce(function(a,b){return a+b;},0)/vs.length:null,res:marc(p,r.gf,r.gc,'-')});
       o.cuartos+=q;o.goles+=g;o.propias+=pr;
     }
   });
@@ -8685,7 +8689,7 @@ window.extInformeGrupo=async function(opt){
   var ps=partidosJugados(tipo).sort(function(a,b){return String(a.fecha||'').localeCompare(String(b.fecha||''));});
   var g=0,e=0,pe=0,gf=0,gc=0;
   var filas=ps.map(function(p){var r=resultado(p);gf+=r.gf;gc+=r.gc;var l;if(r.gf>r.gc){g++;l={t:'G',c:C.ok,b:true};}else if(r.gf===r.gc){e++;l={t:'E',c:C.mut,b:true};}else{pe++;l={t:'P',c:C.bad,b:true};}
-    return [fecha(p.fecha),p.rival,p.local===false?'Fuera':'Casa',p.tipo||'Amistoso',{t:r.gf+' - '+r.gc,b:true},l];});
+    return [fecha(p.fecha),p.rival,p.local===false?'Fuera':'Casa',p.tipo||'Amistoso',{t:marc(p,r.gf,r.gc,' - '),b:true},l];});
   d.kpis([{v:String(ps.length),l:'Partidos'},{v:g+'-'+e+'-'+pe,l:'G - E - P'},{v:String(gf),l:'Goles a favor',color:C.ok},{v:String(gc),l:'Goles en contra',color:C.bad}]);
   d.h2('Resultados');
   if(!ps.length)d.p('Todavía no hay partidos jugados.',{color:C.mut});
