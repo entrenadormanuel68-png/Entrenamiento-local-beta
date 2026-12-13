@@ -2449,10 +2449,10 @@ function renderPartidoDetalle(){
         </div>
       </div>
       <div class="field g-full"><label>Resultado final del partido</label>
-        <div style="display:flex;align-items:center;gap:10px;margin-top:2px">
-          <input type="number" min="0" value="${p.resultadoFinal?p.resultadoFinal.split('-')[0]:''}" oninput="updResultadoFinal(${p.id},'local',this.value)" placeholder="0" style="width:70px;border:1px solid #E2E8F0;border-radius:8px;padding:8px 11px;font-size:20px;font-weight:800;text-align:center;outline:none;background:#FAFAFA">
-          <span style="font-size:22px;font-weight:900;color:#64748B">–</span>
-          <input type="number" min="0" value="${p.resultadoFinal?p.resultadoFinal.split('-')[1]:''}" oninput="updResultadoFinal(${p.id},'rival',this.value)" placeholder="0" style="width:70px;border:1px solid #E2E8F0;border-radius:8px;padding:8px 11px;font-size:20px;font-weight:800;text-align:center;outline:none;background:#FAFAFA">
+        ${(()=>{const v=p.local===false,rf=(p.resultadoFinal||'').split('-'),ours=rf[0]!=null?rf[0]:'',riv=rf[1]!=null?rf[1]:'',cl=(CLUB&&CLUB.nombre)||'Nosotros',rn=p.rival||'Rival';
+          const nm=t=>`<div style="font-size:10px;color:#64748B;text-align:center;margin-top:2px;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t}</div>`;
+          const inp=(val,lado)=>`<input type="number" min="0" value="${val}" oninput="updResultadoFinal(${p.id},'${lado}',this.value)" placeholder="0" style="width:70px;border:1px solid #E2E8F0;border-radius:8px;padding:8px 11px;font-size:20px;font-weight:800;text-align:center;outline:none;background:#FAFAFA">`;
+          return `<div style="display:flex;align-items:flex-start;gap:10px;margin-top:2px"><div>${inp(v?riv:ours,v?'rival':'local')}${nm(v?rn:cl)}</div><span style="font-size:22px;font-weight:900;color:#64748B;margin-top:6px">–</span><div>${inp(v?ours:riv,v?'local':'rival')}${nm(v?cl:rn)}</div>`;})()}
           <span style="font-size:11px;color:#94A3B8">(independiente de cuartos)</span>
         </div>
       </div>
@@ -10798,7 +10798,7 @@ try{
     var p=partidoPrevio(s);if(!p)return '';
     var c=cz(p),t='';
     try{t=getPartidoTotales(p);}catch(e){}
-    var res=p.resultadoFinal&&p.resultadoFinal!=='-'?p.resultadoFinal:'';
+    var res=p.resultadoFinal&&p.resultadoFinal!=='-'?marcS(p,p.resultadoFinal,'-'):'';
     var h='<div style="background:#EFF6FF;border:1px solid #BFDBFE;border-radius:12px;padding:12px 14px;margin-bottom:14px">'
       +'<div style="font-size:12px;font-weight:800;color:#1E3A5F;margin-bottom:6px">🏁 Del último partido · vs '+esc2(p.rival||'Rival')+' ('+esc2(typeof fmtFecha==='function'?fmtFecha(p.fecha):p.fecha)+')'+(res?' · '+esc2(res):'')+'</div>';
     CAMPOS.forEach(function(k){
