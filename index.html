@@ -6479,7 +6479,25 @@ async function render(p){
   }
 
   // cuatro cuartos
-  var cw=(W-2*M-20)/2,chh=512,y0=322;
+  // objetivos del partido: tres líneas para escribir y una casilla «cumplido» al lado de cada una
+  function chk(x,y,sz){g.lineWidth=2;g.strokeStyle='#8A96B0';g.fillStyle='#fff';rr(x,y,sz,sz,4);g.fill();g.stroke();}
+  var oy=322,OBH=108;
+  g.fillStyle='#EEF2F7';rr(M,oy,W-2*M,OBH,14);g.fill();
+  g.strokeStyle=LINEC;g.lineWidth=2;rr(M,oy,W-2*M,OBH,14);g.stroke();
+  g.fillStyle=ORG;g.fillRect(M+20,oy+18,44,5);
+  g.fillStyle=NAVY;g.font='800 23px '+FONT;g.fillText('OBJETIVOS',M+20,oy+50);g.fillText('DEL PARTIDO',M+20,oy+76);
+  chk(M+20,oy+86,13);g.fillStyle=MUT;g.font='600 14px '+FONT;g.fillText('= cumplido',M+40,oy+97);
+  for(var oi=0;oi<3;oi++){
+    var ob=oy+8+oi*32,xo=M+230,xe=W-M-18;
+    g.beginPath();g.arc(xo+11,ob+17,11,0,Math.PI*2);g.fillStyle=ORG;g.fill();
+    g.fillStyle=NAVY;g.font='800 15px '+FONT;g.textAlign='center';g.fillText(String(oi+1),xo+11,ob+22);g.textAlign='left';
+    g.strokeStyle='#8A96B0';g.lineWidth=1.5;g.beginPath();g.moveTo(xo+32,ob+27);g.lineTo(xe-38,ob+27);g.stroke();
+    chk(xe-24,ob+4,24);
+  }
+  // alto de cada cuarto: se ajusta para que quepa la participación
+  var FOOT=144,pcols0=D.part.length>20?6:5,prow0=Math.max(1,Math.ceil(D.part.length/pcols0));
+  var cw=(W-2*M-20)/2,y0=oy+OBH+12;
+  var chh=Math.max(440,Math.min(521,Math.floor(((H-96)-y0-72-prow0*54)/2))),phF=chh-46-FOOT;
   var dotR=D.fmt==='F11'?17:D.fmt==='F8'?20:22;
   var nameMax=D.fmt==='F11'?96:122,namePx=D.fmt==='F11'?17:19,dorPx=D.fmt==='F11'?17:20;
   D.q.forEach(function(q,qi){
@@ -6492,7 +6510,7 @@ async function render(p){
     g.fillStyle='#fff';g.textAlign='right';g.font='800 30px '+FONT;
     g.fillText(q.hasData?marc(p,q.gf,q.gc):'–',cx+cw-16,cy+34);g.textAlign='left';
     // campo
-    var px=cx,py=cy+46,pw=cw,ph=388;
+    var px=cx,py=cy+46,pw=cw,ph=phF;
     for(var i=0;i<8;i++){g.fillStyle=i%2?'#2A7F38':'#2F8A3E';g.fillRect(px,py+ph*i/8,pw,ph/8+1);}
     g.strokeStyle='rgba(255,255,255,.65)';g.lineWidth=2.5;
     g.strokeRect(px+10,py+10,pw-20,ph-20);
@@ -6530,6 +6548,17 @@ async function render(p){
       g.font='600 17px '+FONT;
       wrap(stxt,fw,2).forEach(function(l,li){g.fillText(l,fx,fy+50+li*21);});
     }
+    // tipo de gol encajado (casillas) y observación rápida del cuarto
+    var gyb=fy+101,gsz=16,glab='Gol encajado:',gits=['Córner','Espalda','Transición','Pérdida','Jugada'];
+    g.font='700 15px '+FONT;g.fillStyle=NAVY;g.fillText(glab,fx,gyb);
+    var glw=g.measureText(glab).width+14,gav=fw-glw,gpx=15,gtw=0;
+    for(;gpx>=11;gpx--){g.font='600 '+gpx+'px '+FONT;gtw=0;gits.forEach(function(t){gtw+=g.measureText(t).width+gsz+6;});if(gtw+4*10<=gav)break;}
+    var ggap=Math.min(26,(gav-gtw)/4),gx=fx+glw;
+    gits.forEach(function(t){chk(gx,gyb-gsz+2,gsz);g.fillStyle=NAVY;g.font='600 '+gpx+'px '+FONT;g.fillText(t,gx+gsz+6,gyb);gx+=gsz+6+g.measureText(t).width+ggap;});
+    var oyb=fy+134;
+    g.fillStyle=NAVY;g.font='700 15px '+FONT;g.fillText('Observación:',fx,oyb);
+    var olw=g.measureText('Observación:').width+8;
+    g.strokeStyle='#8A96B0';g.lineWidth=1.5;g.beginPath();g.moveTo(fx+olw,oyb+3);g.lineTo(fx+fw,oyb+3);g.stroke();
     g.restore();
     g.strokeStyle=LINEC;g.lineWidth=2;rr(cx,cy,cw,chh,14);g.stroke();
   });
@@ -7185,6 +7214,7 @@ function circulo(g,cx,cy,d,num,on){
   g.fillStyle=on?NAVY:'#6B7690';g.font=(on?'800 ':'500 ')+Math.round(d*0.55)+'px '+FONT;g.textAlign='center';g.textBaseline='middle';g.fillText(String(num),cx,cy+1);
   g.textAlign='left';g.textBaseline='alphabetic';
 }
+function chkV(g,x,y,sz){g.lineWidth=2;g.strokeStyle='#8A96B0';g.fillStyle='#fff';rr(g,x,y,sz,sz,3);g.fill();g.stroke();}
 function lleno(p,i,s,c){return s.j?getV(p,i,s.j,c):null;}
 
 /* hoja de cuartos: en blanco (campo) o rellena (informe) */
@@ -7193,14 +7223,31 @@ async function hojaCanvas(p,opt){
   var g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);
   var y=cabecera(g,p,opt.filled?'Valoración · detalle por cuarto':'Hoja de valoración',opt.logo,opt.filled?resultadoPartido(p):null);
   y=leyenda(g,y+12);
+  var extra=!opt.filled,OB=extra?72:0,XR=extra?36:0;
+  if(extra){
+    // objetivos del partido: tres líneas con casilla «cumplido»
+    g.fillStyle='#F3F5F9';rr(g,M,y,W-2*M,OB-8,12);g.fill();
+    g.strokeStyle=LINEC;g.lineWidth=1.5;rr(g,M,y,W-2*M,OB-8,12);g.stroke();
+    g.fillStyle=NAVY;g.font='800 15px '+FONT;g.fillText('OBJETIVOS DEL PARTIDO',M+14,y+22);
+    chkV(g,W-M-112,y+9,13);g.fillStyle=MUT;g.font='600 14px '+FONT;g.fillText('= cumplido',W-M-92,y+21);
+    var oc=(W-2*M-28)/3;
+    for(var oi=0;oi<3;oi++){
+      var ox=M+14+oi*oc,yb=y+52;
+      g.beginPath();g.arc(ox+10,yb-7,10,0,Math.PI*2);g.fillStyle=ORG;g.fill();
+      g.fillStyle=NAVY;g.font='800 14px '+FONT;g.textAlign='center';g.fillText(String(oi+1),ox+10,yb-2);g.textAlign='left';
+      g.strokeStyle='#8A96B0';g.lineWidth=1.5;g.beginPath();g.moveTo(ox+28,yb+2);g.lineTo(ox+oc-46,yb+2);g.stroke();
+      chkV(g,ox+oc-38,yb-18,22);
+    }
+    y+=OB;
+  }
   var qs=opt.qs,N=0;qs.forEach(function(i){N+=slots(p,i).length;});
-  var pie=opt.obs?150:60,blq=52;
-  var avail=H-y-pie-qs.length*blq;
+  var pie=opt.obs?(extra?126:150):60,blq=52;
+  var avail=H-y-pie-qs.length*(blq+XR);
   var rh=Math.min(46,Math.floor(avail/N));
   var nameW=330,colW=(W-2*M-nameW)/CRIT.length,d=Math.min(27,rh-8);
   qs.forEach(function(i){
     var S=slots(p,i),pe=per(p,i)||{};
-    g.save();rr(g,M,y,W-2*M,blq-8+S.length*rh,12);g.clip();
+    g.save();rr(g,M,y,W-2*M,blq-8+S.length*rh+XR,12);g.clip();
     g.fillStyle=NAVY;g.fillRect(M,y,W-2*M,44);
     g.fillStyle='#fff';g.font='800 22px '+FONT;g.textAlign='left';g.textBaseline='middle';g.fillText((i+1)+'.º CUARTO',M+14,y+23);
     g.font='500 15px '+FONT;g.fillStyle='#FDBA74';
@@ -7231,9 +7278,23 @@ async function hojaCanvas(p,opt){
         for(var k=1;k<=5;k++)circulo(g,x0+colW/2+(k-3)*step,cy,d,k,opt.filled&&val===k);
       });
     });
+    if(extra){
+      // tipo de gol encajado y observación rápida de este cuarto
+      var ey=y+44+S.length*rh,eb=ey+XR/2+5;
+      g.fillStyle='#EEF2F7';g.fillRect(M,ey,W-2*M,XR);g.fillStyle=LINEC;g.fillRect(M,ey,W-2*M,1);
+      g.font='700 15px '+FONT;g.fillStyle=NAVY;g.textAlign='left';g.fillText('Gol encajado:',M+14,eb);
+      var gl=g.measureText('Gol encajado:').width+14,git=['Córner','Espalda','Transición','Pérdida','Jugada'],gx=M+14+gl,gtw=0;
+      g.font='600 15px '+FONT;git.forEach(function(t){gtw+=g.measureText(t).width+22;});
+      var gg=Math.min(22,(560-gl-gtw)/4);
+      git.forEach(function(t){chkV(g,gx,eb-14,16);g.fillStyle=NAVY;g.fillText(t,gx+22,eb);gx+=22+g.measureText(t).width+gg;});
+      var ox2=M+14+560+26;
+      g.font='700 15px '+FONT;g.fillStyle=NAVY;g.fillText('Observación:',ox2,eb);
+      var ow=g.measureText('Observación:').width+8;
+      g.strokeStyle='#8A96B0';g.lineWidth=1.5;g.beginPath();g.moveTo(ox2+ow,eb+3);g.lineTo(W-M-14,eb+3);g.stroke();
+    }
     g.restore();
-    g.lineWidth=1.5;g.strokeStyle=NAVY;rr(g,M,y,W-2*M,blq-8+S.length*rh,12);g.stroke();
-    y+=blq+S.length*rh;
+    g.lineWidth=1.5;g.strokeStyle=NAVY;rr(g,M,y,W-2*M,blq-8+S.length*rh+XR,12);g.stroke();
+    y+=blq+S.length*rh+XR;
   });
   if(opt.obs){
     g.lineWidth=1.5;g.strokeStyle=NAVY;rr(g,M,H-pie+10,W-2*M,pie-44,12);g.stroke();
